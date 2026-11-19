@@ -1,7 +1,7 @@
 <article class="research-card h-100">
-    <span class="badge category-badge">{{ research.category.name|upper }}</span>
+    <span class="badge category-badge">{{ research.category_name|upper }}</span>
     <h2 class="h5 mt-2">{{ research.title|truncatechars:70 }}</h2>
-    <p class="text-muted small mb-1">{{ research.author.name }} · {{ research.date_value|date:"d.m.Y" }}</p>
+    <p class="text-muted small mb-1">{{ research.author_name }} · {{ research.research_date|date:"d.m.Y" }}</p>
     <p class="mb-2">{{ research.description|default:"Без описания"|truncatewords:12 }}</p>
     <p class="small mb-2">
         Файлов: {{ research.files_count|default:0 }}

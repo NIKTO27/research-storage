@@ -1,18 +1,19 @@
 from django.shortcuts import render
 
-from models.files import get_total_size
-from researches.views import load_all
+from db.database import fetch_one
 
 
 def index(request):
-    researches, files = load_all()
-    active_files = [f for f in files if not f.is_deleted]
-    context = {
-        "researches_count": len(researches),
-        "files_count": len(active_files),
-        "total_size_bytes": get_total_size(active_files) * 1024,
-        "authors_count": len({r.author.id for r in researches}),
-    }
+    context = fetch_one(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM researches) AS researches_count,
+            (SELECT COUNT(*) FROM files WHERE is_deleted = 0) AS files_count,
+            (SELECT COALESCE(SUM(size_kb), 0) * 1024 FROM files
+             WHERE is_deleted = 0) AS total_size_bytes,
+            (SELECT COUNT(*) FROM authors) AS authors_count
+        """
+    )
     return render(request, "homepage/index.html", context)
 
 

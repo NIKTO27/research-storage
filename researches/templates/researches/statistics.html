@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Статистика хранилища{% endblock %}
+{% block content %}
+<h1>Статистика хранилища</h1>
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ totals.files_active }}</div>действующих файлов
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ totals.files_total }}</div>записей о файлах
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ totals.size_bytes|filesizeformat }}</div>общий объём
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ totals.largest_bytes|filesizeformat }}</div>самый большой файл
+    </div></div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">По категориям</h2>
+        <table class="table table-sm bg-white">
+            <thead><tr><th>Категория</th><th>Исследований</th><th>Файлов</th><th>Объём</th></tr></thead>
+            {% for item in by_category %}
+                <tr><td>{{ item.category_name }}</td><td>{{ item.researches_count }}</td>
+                    <td>{{ item.files_count }}</td><td>{{ item.size_bytes|filesizeformat }}</td></tr>
+            {% endfor %}
+        </table>
+        <h2 class="h5 mt-4">По форматам файлов</h2>
+        <table class="table table-sm bg-white">
+            <thead><tr><th>Формат</th><th>Файлов</th><th>Объём</th><th>Средний размер, КБ</th></tr></thead>
+            {% for item in by_extension %}
+                <tr><td>{{ item.extension|upper }}</td><td>{{ item.files_count }}</td>
+                    <td>{{ item.size_bytes|filesizeformat }}</td><td>{{ item.avg_kb|floatformat:1 }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="h5">Исследования по авторам</h2>
+        <table class="table table-sm bg-white">
+            {% for item in by_author %}
+                <tr><td>{{ item.author_name }}</td><td class="text-end">{{ item.researches_count }}</td></tr>
+            {% endfor %}
+        </table>
+        <h2 class="h5 mt-4">Самые активные авторы (более 2 исследований)</h2>
+        <ul>
+            {% for item in productive %}
+                <li>{{ item.author_name }} — {{ item.researches_count }}</li>
+            {% empty %}
+                <li class="text-muted">Нет таких авторов</li>
+            {% endfor %}
+        </ul>
+        <h2 class="h5 mt-4">Исследования без файлов</h2>
+        <ul>
+            {% for item in without_files %}
+                <li><a href="{% url 'researches:detail' item.id %}">{{ item.title }}</a></li>
+            {% empty %}
+                <li class="text-muted">У всех исследований есть файлы</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

@@ -4,9 +4,9 @@
 <h1>{{ research.title }}</h1>
 <p class="lead">{{ research.description|default:"Описание отсутствует." }}</p>
 <ul class="list-group mb-4">
-    <li class="list-group-item">Категория: {{ research.category.name }}</li>
-    <li class="list-group-item">Автор: {{ research.author.name }} ({{ research.author.email|lower }})</li>
-    <li class="list-group-item">Дата проведения: {{ research.date_value|date:"d E Y" }}</li>
+    <li class="list-group-item">Категория: {{ research.category_name }}</li>
+    <li class="list-group-item">Автор: {{ research.author_name }} ({{ research.author_email|lower }})</li>
+    <li class="list-group-item">Дата проведения: {{ research.research_date|date:"d E Y" }}</li>
 </ul>
 <h2 class="h4">Файлы результатов</h2>
 <table class="table bg-white align-middle">
@@ -16,7 +16,7 @@
             <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
             <td>{{ file.extension|upper }}</td>
             <td>{{ file.size_bytes|filesizeformat }}</td>
-            <td>{{ file.uploaded_value|date:"d.m.Y" }}</td>
+            <td>{{ file.uploaded_at|date:"d.m.Y" }}</td>
             <td>{% include "files/includes/file_status.html" %}</td>
         </tr>
     {% empty %}

@@ -90,6 +90,20 @@ Django-проект `research_service` добавлен в корень репо
   `truncatewords`, `default`;
 - статические файлы: `static/css/style.css`, `static/js/main.js`, `static/img/logo.svg`.
 
+## База данных SQLite (ПР7)
+Путь данных: SQLite → SQL → sqlite3 → Django views → шаблоны.
+
+- `sql/schema.sql` — таблицы `categories`, `authors`, `researches`, `files`
+  (первичные и внешние ключи, UNIQUE, CHECK-ограничения, индексы);
+- `sql/queries.sql` — 13 запросов (WHERE, LIKE, BETWEEN, JOIN до четырёх таблиц,
+  подзапрос NOT IN, COUNT/SUM/AVG/MAX, GROUP BY, HAVING), значения передаются параметрами `?`;
+- `db/database.py` — подключение (`PRAGMA foreign_keys = ON`, `sqlite3.Row`);
+- `db/import_json.py` — перенос данных из JSON: `python -m db.import_json`;
+- `data/research.sqlite` — файл базы данных.
+
+Новые страницы: `/files/search/?ext=csv&min_kb=0&max_kb=20000` (поиск файлов по формату
+и размеру) и `/researches/statistics/` (статистика хранилища).
+
 ## План развития
 На следующих этапах планируется:
 - разработка веб-приложения;

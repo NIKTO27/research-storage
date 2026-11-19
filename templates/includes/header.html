@@ -13,6 +13,10 @@
                href="{% url 'researches:list' %}">Исследования</a>
             <a class="nav-link {% if url_name == 'files:list' or url_name == 'files:detail' %}active{% endif %}"
                href="{% url 'files:list' %}">Файлы</a>
+            <a class="nav-link {% if url_name == 'files:search' %}active{% endif %}"
+               href="{% url 'files:search' %}">Поиск файлов</a>
+            <a class="nav-link {% if url_name == 'researches:statistics' %}active{% endif %}"
+               href="{% url 'researches:statistics' %}">Статистика</a>
         </div>
     </nav>
 </header>

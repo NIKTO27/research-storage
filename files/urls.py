@@ -6,5 +6,6 @@ app_name = "files"
 
 urlpatterns = [
     path("", views.file_list, name="list"),
+    path("search/", views.file_search, name="search"),
     path("<int:file_id>/", views.file_detail, name="detail"),
 ]
