@@ -7,7 +7,7 @@
     {% for file in files %}
         <tr>
             <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
-            <td><a href="{% url 'researches:detail' file.research.id %}">{{ file.research.title|truncatewords:5 }}</a></td>
+            <td><a href="{{ file.research.get_absolute_url }}">{{ file.research.title|truncatewords:5 }}</a></td>
             <td>{{ file.size_kb|kbsize }}</td>
             <td>{{ file.uploaded_at|date:"d.m.Y" }}</td>
             <td>{% include "files/includes/file_status.html" %}</td>

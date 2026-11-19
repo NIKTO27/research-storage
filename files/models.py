@@ -1,5 +1,7 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Case, Value, When
+from django.urls import reverse
 from django.utils import timezone
 
 from researches.models import Research
@@ -16,8 +18,45 @@ def get_extension(name):
     return name.rsplit(".", 1)[1].lower() if "." in name else ""
 
 
+class FileQuerySet(models.QuerySet):
+    """Типовые выборки файлов."""
+
+    def with_related(self):
+        return self.select_related(
+            "research", "research__author", "research__category"
+        )
+
+    def active(self):
+        return self.filter(status=ResearchFile.Status.ACTIVE)
+
+    def archived(self):
+        return self.filter(status=ResearchFile.Status.ARCHIVED)
+
+    def deleted(self):
+        return self.filter(status=ResearchFile.Status.DELETED)
+
+    def stored(self):
+        """Файлы, которые хранятся (доступные и архивные)."""
+        return self.exclude(status=ResearchFile.Status.DELETED)
+
+    def of_type(self, extension):
+        return self.filter(extension=extension.lower())
+
+    def name_taken(self, research, name, exclude_pk=None):
+        """Занято ли имя среди хранимых файлов исследования."""
+        queryset = self.stored().filter(research=research, name__iexact=name)
+        if exclude_pk:
+            queryset = queryset.exclude(pk=exclude_pk)
+        return queryset.exists()
+
+
 class ResearchFile(models.Model):
     """Файл с результатами, приложенный к исследованию."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Доступен"
+        ARCHIVED = "archived", "В архиве"
+        DELETED = "deleted", "Удалён"
 
     research = models.ForeignKey(
         Research,
@@ -33,10 +72,28 @@ class ResearchFile(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(MAX_FILE_SIZE_KB)],
         verbose_name="Размер, КБ",
     )
+    is_large = models.GeneratedField(
+        expression=Case(
+            When(size_kb__gte=LARGE_FILE_KB, then=Value(True)),
+            default=Value(False),
+            output_field=models.BooleanField(),
+        ),
+        output_field=models.BooleanField(),
+        db_persist=True,
+        verbose_name="Большой файл",
+    )
     uploaded_at = models.DateField(
         default=timezone.localdate, verbose_name="Дата загрузки",
     )
-    is_deleted = models.BooleanField(default=False, verbose_name="Удалён")
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        db_index=True,
+        verbose_name="Статус файла",
+    )
+
+    objects = FileQuerySet.as_manager()
 
     class Meta:
         ordering = ["-uploaded_at", "name"]
@@ -49,21 +106,34 @@ class ResearchFile(models.Model):
     def save(self, *args, **kwargs):
         """Формат всегда определяется по имени файла."""
         self.extension = get_extension(self.name)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "name" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "extension"}
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("files:detail", args=[self.pk])
 
     @property
     def size_bytes(self):
         return self.size_kb * 1024
 
     @property
-    def is_large(self):
-        return self.size_kb >= LARGE_FILE_KB
+    def is_active(self):
+        return self.status == self.Status.ACTIVE
+
+    def _set_status(self, status):
+        self.status = status
+        self.save(update_fields=["status"])
+
+    def archive(self):
+        """Перенести файл в архив (хранится, но не используется)."""
+        self._set_status(self.Status.ARCHIVED)
 
     def mark_deleted(self):
         """Пометить файл удалённым, не удаляя запись."""
-        self.is_deleted = True
-        self.save(update_fields=["is_deleted"])
+        self._set_status(self.Status.DELETED)
 
     def restore(self):
-        self.is_deleted = False
-        self.save(update_fields=["is_deleted"])
+        """Вернуть файл в доступные."""
+        self._set_status(self.Status.ACTIVE)

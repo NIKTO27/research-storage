@@ -15,22 +15,11 @@ SORT_OPTIONS = {
     "files": ("-files_count", "По количеству файлов"),
     "size": ("-files_size", "По объёму файлов"),
 }
-ACTIVE_FILES = Q(files__is_deleted=False)
-
-
-def with_file_stats(queryset):
-    """Добавить к исследованиям число и объём действующих файлов."""
-    return queryset.annotate(
-        files_count=Count("files", filter=ACTIVE_FILES),
-        files_size=Sum("files__size_kb", filter=ACTIVE_FILES, default=0),
-    )
 
 
 def research_list(request):
     """Исследования: поиск, фильтры, сортировка, пагинация."""
-    researches = with_file_stats(
-        Research.objects.select_related("category", "author")
-    )
+    researches = Research.objects.with_related().with_file_stats()
     researches = text_search(
         researches, request.GET.get("q"), "title", "description"
     )
@@ -67,42 +56,42 @@ def research_list(request):
     return render(request, "researches/research_list.html", context)
 
 
-def research_detail(request, research_id):
+def research_detail(request, slug):
     research = get_object_or_404(
-        with_file_stats(
-            Research.objects.select_related("category", "author")
-        ),
-        pk=research_id,
+        Research.objects.with_related().with_file_stats(), slug=slug
     )
     context = {
         "research": research,
-        "files": research.files.order_by("is_deleted", "name"),
-        "same_category": Research.objects.filter(
-            category=research.category
-        ).exclude(pk=research.pk)[:5],
+        "files": research.files.order_by("status", "name"),
+        "same_category": Research.objects.in_category(research.category)
+        .exclude(pk=research.pk)[:5],
     }
     return render(request, "researches/research_detail.html", context)
 
 
 def statistics(request):
     """Статистика хранилища средствами ORM."""
-    active_files = ResearchFile.objects.filter(is_deleted=False)
+    active = Q(status=ResearchFile.Status.ACTIVE)
+    category_active = Q(researches__files__status=ResearchFile.Status.ACTIVE)
     context = {
         "totals": ResearchFile.objects.aggregate(
             files_total=Count("id"),
-            files_active=Count("id", filter=Q(is_deleted=False)),
-            total_kb=Sum("size_kb", filter=Q(is_deleted=False), default=0),
+            files_active=Count("id", filter=active),
+            files_archived=Count(
+                "id", filter=Q(status=ResearchFile.Status.ARCHIVED)
+            ),
+            files_deleted=Count(
+                "id", filter=Q(status=ResearchFile.Status.DELETED)
+            ),
+            total_kb=Sum("size_kb", filter=active, default=0),
             largest_kb=Max("size_kb", default=0),
         ),
         "by_category": Category.objects.annotate(
             researches_count=Count("researches", distinct=True),
-            files_count=Count(
-                "researches__files",
-                filter=Q(researches__files__is_deleted=False),
-            ),
+            files_count=Count("researches__files", filter=category_active),
             total_kb=Sum(
                 "researches__files__size_kb",
-                filter=Q(researches__files__is_deleted=False),
+                filter=category_active,
                 default=0,
             ),
         ).order_by("-researches_count", "name"),
@@ -112,13 +101,15 @@ def statistics(request):
         "productive": Author.objects.annotate(
             researches_count=Count("researches"),
         ).filter(researches_count__gt=2),
-        "by_extension": active_files.values("extension").annotate(
+        "by_extension": ResearchFile.objects.active().values("extension")
+        .annotate(
             files_count=Count("id"),
             total_kb=Sum("size_kb"),
             avg_kb=Avg("size_kb"),
+            large_count=Count("id", filter=Q(is_large=True)),
         ).order_by("-files_count", "extension"),
-        "without_files": Research.objects.exclude(
-            pk__in=active_files.values("research_id")
-        ).only("id", "title"),
+        "without_files": Research.objects.without_files().only(
+            "id", "title", "slug"
+        ),
     }
     return render(request, "researches/statistics.html", context)

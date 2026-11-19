@@ -28,8 +28,9 @@
     <div class="col-md-2">
         <label class="form-label" for="status">Статус</label>
         <select class="form-select" id="status" name="status">
-            <option value="active" {% if status == "active" %}selected{% endif %}>Доступные</option>
-            <option value="deleted" {% if status == "deleted" %}selected{% endif %}>Удалённые</option>
+            {% for value, label in statuses %}
+                <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
             <option value="all" {% if status == "all" %}selected{% endif %}>Все</option>
         </select>
     </div>

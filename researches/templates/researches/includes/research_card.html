@@ -8,5 +8,5 @@
         Файлов: {{ research.files_count|default:0 }}
         {% if research.files_count %}({{ research.files_size|kbsize }}){% endif %}
     </p>
-    <a href="{% url 'researches:detail' research.id %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+    <a href="{{ research.get_absolute_url }}" class="btn btn-sm btn-outline-primary">Подробнее</a>
 </article>

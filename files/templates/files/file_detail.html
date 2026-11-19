@@ -6,7 +6,7 @@
 <ul class="list-group mb-3">
     <li class="list-group-item">
         Исследование:
-        <a href="{% url 'researches:detail' file.research.id %}">{{ file.research.title }}</a>
+        <a href="{{ file.research.get_absolute_url }}">{{ file.research.title }}</a>
     </li>
     <li class="list-group-item">Категория: {{ file.research.category.name }}</li>
     <li class="list-group-item">Автор:

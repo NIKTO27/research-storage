@@ -6,7 +6,7 @@
 <ul class="list-group mb-3">
     {% for research in researches %}
         <li class="list-group-item">
-            <a href="{% url 'researches:detail' research.id %}">{{ research.title }}</a>
+            <a href="{{ research.get_absolute_url }}">{{ research.title }}</a>
             — {{ research.author.name }}, {{ research.research_date|date:"d.m.Y" }}
         </li>
     {% empty %}

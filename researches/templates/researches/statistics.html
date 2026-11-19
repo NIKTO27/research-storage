@@ -5,10 +5,10 @@
 <h1>Статистика хранилища</h1>
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ totals.files_active }}</div>действующих файлов
+        <div class="stat-value">{{ totals.files_active }}</div>доступных файлов
     </div></div>
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ totals.files_total }}</div>записей о файлах
+        <div class="stat-value">{{ totals.files_archived }} / {{ totals.files_deleted }}</div>в архиве / удалено
     </div></div>
     <div class="col-md-3"><div class="stat-card">
         <div class="stat-value">{{ totals.total_kb|kbsize }}</div>общий объём
@@ -30,10 +30,10 @@
         </table>
         <h2 class="h5 mt-4">По форматам файлов</h2>
         <table class="table table-sm bg-white">
-            <thead><tr><th>Формат</th><th>Файлов</th><th>Объём</th><th>Средний размер</th></tr></thead>
+            <thead><tr><th>Формат</th><th>Файлов</th><th>Объём</th><th>Средний размер</th><th>Больших</th></tr></thead>
             {% for item in by_extension %}
                 <tr><td>{{ item.extension|upper }}</td><td>{{ item.files_count }}</td>
-                    <td>{{ item.total_kb|kbsize }}</td><td>{{ item.avg_kb|kbsize }}</td></tr>
+                    <td>{{ item.total_kb|kbsize }}</td><td>{{ item.avg_kb|kbsize }}</td><td>{{ item.large_count }}</td></tr>
             {% endfor %}
         </table>
     </div>
@@ -56,7 +56,7 @@
         <h2 class="h5 mt-4">Исследования без файлов</h2>
         <ul>
             {% for item in without_files %}
-                <li><a href="{% url 'researches:detail' item.id %}">{{ item.title }}</a></li>
+                <li><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>
             {% empty %}
                 <li class="text-muted">У всех исследований есть файлы</li>
             {% endfor %}

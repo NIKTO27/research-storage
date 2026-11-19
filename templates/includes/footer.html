@@ -1,5 +1,6 @@
 <footer class="site-footer py-3 mt-4">
-    <div class="container small">
-        © {% now "Y" %} Сервис хранения результатов исследований — учебный проект
+    <div class="container small d-flex flex-wrap justify-content-between gap-2">
+        <span>© {% now "Y" %} {{ site_name }} — учебный проект</span>
+        <span>В хранилище: {{ storage_files_count }} файлов, {{ storage_used_bytes|filesizeformat }}</span>
     </div>
 </footer>

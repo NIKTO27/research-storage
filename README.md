@@ -139,6 +139,24 @@ Django-проект `research_service` добавлен в корень репо
 Поиск по кириллице без учёта регистра: функция SQLite `LOWER` подменяется
 Python-функцией при подключении (`homepage/apps.py`).
 
+## Админ-зона и расширенный ORM (ПР10)
+- Django Admin (`/admin/`): исследования, файлы, авторы, категории — `list_display`,
+  поиск, фильтры, `list_editable`, `date_hierarchy`, `autocomplete_fields`,
+  встроенные файлы исследования и исследования автора (inlines), действия
+  «Сделать доступными / Перенести в архив / Пометить удалёнными»;
+- `ResearchFile.Status` (TextChoices): ACTIVE / ARCHIVED / DELETED; поле `is_deleted`
+  заменено поэтапно: добавление поля → миграция данных → удаление старого поля;
+- `FileQuerySet`: `active()`, `archived()`, `deleted()`, `stored()`, `of_type()`,
+  `name_taken()`, `with_related()`; `ResearchQuerySet`: `with_file_stats()`,
+  `without_files()`, `in_category()`, `with_related()`;
+- `ResearchFile.is_large` — `GeneratedField` (вычисляется базой: размер ≥ 10 МБ);
+- `Research.slug` — латиница через Unidecode (`rost-bakterii-5`), страница исследования
+  `/researches/<slug>/`, метод `get_absolute_url()`;
+- контекстный процессор `homepage.context_processors.storage_info` (заполненность
+  хранилища в подвале каждой страницы);
+- Django Debug Toolbar (только при DEBUG);
+- тесты pytest-django: `researches/tests.py`, `files/tests.py`, `homepage/tests.py`.
+
 ## План развития
 На следующих этапах планируется:
 - разработка веб-приложения;

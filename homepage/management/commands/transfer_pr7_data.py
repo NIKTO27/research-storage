@@ -80,5 +80,8 @@ class Command(BaseCommand):
             file.name = row["name"]
             file.size_kb = row["size_kb"]
             file.uploaded_at = date.fromisoformat(row["uploaded_at"])
-            file.is_deleted = bool(row["is_deleted"])
+            file.status = (
+                ResearchFile.Status.DELETED if row["is_deleted"]
+                else ResearchFile.Status.ACTIVE
+            )
             file.save()

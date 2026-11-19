@@ -1,5 +1,1 @@
-{% if file.is_deleted %}
-    <span class="status status--deleted">удалён</span>
-{% else %}
-    <span class="status status--active">доступен</span>
-{% endif %}
+<span class="status status--{{ file.status }}">{{ file.get_status_display }}</span>

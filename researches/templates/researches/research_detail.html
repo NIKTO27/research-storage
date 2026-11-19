@@ -27,12 +27,12 @@
         <tr><td colspan="5" class="text-muted">Файлы ещё не загружены.</td></tr>
     {% endfor %}
 </table>
-<p>Действующих файлов: {{ research.files_count }}, общий объём: <strong>{{ research.files_size|kbsize }}</strong></p>
+<p>Доступных файлов: {{ research.files_count }}, общий объём: <strong>{{ research.files_size|kbsize }}</strong></p>
 {% if same_category %}
     <h2 class="h5 mt-4">Другие исследования категории «{{ research.category.name }}»</h2>
     <ul>
         {% for item in same_category %}
-            <li><a href="{% url 'researches:detail' item.id %}">{{ item.title }}</a></li>
+            <li><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>
         {% endfor %}
     </ul>
 {% endif %}

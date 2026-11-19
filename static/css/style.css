@@ -81,3 +81,8 @@ body {
     background: #fff3cd;
     color: #7a5b00;
 }
+
+.status--archived {
+    background: #dbe9f6;
+    color: #1d3557;
+}

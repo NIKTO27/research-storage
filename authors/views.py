@@ -6,14 +6,13 @@ from researches.models import Research
 
 from .models import Author
 
+ACTIVE = Q(researches__files__status="active")
+
 
 def author_list(request):
     authors = Author.objects.annotate(
         researches_count=Count("researches", distinct=True),
-        files_count=Count(
-            "researches__files",
-            filter=Q(researches__files__is_deleted=False),
-        ),
+        files_count=Count("researches__files", filter=ACTIVE),
     )
     authors = text_search(
         authors, request.GET.get("q"), "name", "email", "organization"
@@ -31,18 +30,12 @@ def author_detail(request, author_id):
             Prefetch(
                 "researches",
                 queryset=Research.objects.select_related("category")
-                .annotate(files_count=Count(
-                    "files", filter=Q(files__is_deleted=False)
-                )),
+                .with_file_stats(),
             )
+        ).annotate(
+            total_kb=Sum("researches__files__size_kb", filter=ACTIVE,
+                         default=0),
         ),
         pk=author_id,
     )
-    total_kb = author.researches.filter(
-        files__is_deleted=False
-    ).aggregate(total=Sum("files__size_kb", default=0))["total"]
-    return render(
-        request,
-        "authors/author_detail.html",
-        {"author": author, "total_bytes": total_kb * 1024},
-    )
+    return render(request, "authors/author_detail.html", {"author": author})

@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load storage_tags %}
 {% block title %}{{ author.name }}{% endblock %}
 {% block content %}
 <h1>{{ author.name }}</h1>
 <p class="text-muted">{{ author.email }} · {{ author.organization|default:"организация не указана" }}</p>
-<p>Общий объём файлов автора: <strong>{{ total_bytes|filesizeformat }}</strong></p>
+<p>Общий объём файлов автора: <strong>{{ author.total_kb|kbsize }}</strong></p>
 <h2 class="h5">Исследования</h2>
 <ul class="list-group mb-3">
     {% for research in author.researches.all %}
         <li class="list-group-item">
-            <a href="{% url 'researches:detail' research.id %}">{{ research.title }}</a>
+            <a href="{{ research.get_absolute_url }}">{{ research.title }}</a>
             — {{ research.category.name }}, {{ research.research_date|date:"d.m.Y" }}
             <span class="badge bg-secondary">{{ research.files_count }} файл(ов)</span>
         </li>
