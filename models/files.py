@@ -51,6 +51,16 @@ class ResearchFile:
         return ResearchFile.get_extension(self.name)
 
     @property
+    def size_bytes(self) -> int:
+        """Размер в байтах (для фильтра шаблонов filesizeformat)."""
+        return self.size_kb * 1024
+
+    @property
+    def uploaded_value(self) -> date:
+        """Дата загрузки как объект date."""
+        return date.fromisoformat(self.uploaded_at)
+
+    @property
     def size_mb(self) -> float:
         return round(self.size_kb / 1024, 2)
 

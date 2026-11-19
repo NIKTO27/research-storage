@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ file.name }}{% endblock %}
+{% block content %}
+<h1>{{ file.name }} {% include "files/includes/file_status.html" %}</h1>
+<ul class="list-group mb-3">
+    <li class="list-group-item">
+        Исследование:
+        <a href="{% url 'researches:detail' file.research.id %}">{{ file.research.title }}</a>
+    </li>
+    <li class="list-group-item">Автор: {{ file.research.author.name }}</li>
+    <li class="list-group-item">Формат: {{ file.extension|upper }}</li>
+    <li class="list-group-item">
+        Размер: {{ file.size_bytes|filesizeformat }}
+        {% if file.is_large %}<span class="badge bg-warning text-dark">большой файл</span>{% endif %}
+    </li>
+    <li class="list-group-item">Загружен: {{ file.uploaded_value|date:"d E Y" }}</li>
+</ul>
+<a href="{% url 'files:list' %}" class="btn btn-outline-secondary">← к файлам</a>
+{% endblock %}

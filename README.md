@@ -80,6 +80,16 @@ Django-проект `research_service` добавлен в корень репо
 Запуск: `python manage.py runserver`, затем http://127.0.0.1:8000/.
 Собственная страница 404 видна при `DJANGO_DEBUG=0`.
 
+## Шаблоны Django (ПР6)
+- `templates/base.html` — базовый шаблон (`{% block %}`), шапка и подвал вынесены
+  в `templates/includes/` и подключаются через `{% include %}`;
+- шаблоны приложений: `researches/templates/researches/`, `files/templates/files/`;
+- карточка исследования и статус файла — переиспользуемые include-шаблоны;
+- маршруты с пространствами имён (`app_name`), ссылки через `{% url %}`;
+- фильтры: `date`, `filesizeformat`, `length`, `upper`, `lower`, `truncatechars`,
+  `truncatewords`, `default`;
+- статические файлы: `static/css/style.css`, `static/js/main.js`, `static/img/logo.svg`.
+
 ## План развития
 На следующих этапах планируется:
 - разработка веб-приложения;

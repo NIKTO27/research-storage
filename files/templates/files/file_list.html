@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Файлы результатов{% endblock %}
+{% block content %}
+<h1>Файлы результатов</h1>
+<table class="table table-hover bg-white align-middle">
+    <thead>
+        <tr><th>Файл</th><th>Исследование</th><th>Размер</th><th>Загружен</th><th>Статус</th></tr>
+    </thead>
+    <tbody>
+    {% for file in files %}
+        <tr>
+            <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
+            <td><a href="{% url 'researches:detail' file.research.id %}">{{ file.research.title|truncatewords:5 }}</a></td>
+            <td>{{ file.size_bytes|filesizeformat }}</td>
+            <td>{{ file.uploaded_value|date:"d.m.Y" }}</td>
+            <td>{% include "files/includes/file_status.html" %}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5" class="text-muted">Файлов пока нет.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

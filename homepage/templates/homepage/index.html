@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero p-5 mb-4 rounded-3">
+    <h1 class="display-5">Хранилище результатов исследований</h1>
+    <p class="lead">
+        Исследования, их авторы и категории, файлы с данными, отчётами
+        и скриптами обработки — в одном месте.
+    </p>
+    <a href="{% url 'researches:list' %}" class="btn btn-light me-2">Исследования</a>
+    <a href="{% url 'files:list' %}" class="btn btn-outline-light">Файлы</a>
+</section>
+<div class="row g-3">
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ researches_count }}</div>
+        всего исследований
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ files_count }}</div>файлов
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ total_size_bytes|filesizeformat }}</div>
+        общий объём
+    </div></div>
+    <div class="col-md-3"><div class="stat-card">
+        <div class="stat-value">{{ authors_count }}</div>авторов
+    </div></div>
+</div>
+{% endblock %}

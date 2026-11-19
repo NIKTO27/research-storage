@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Исследования{% endblock %}
+{% block content %}
+<h1>Исследования</h1>
+<p class="text-muted">Всего: {{ researches|length }}</p>
+<div class="row g-3">
+    {% for research in researches %}
+        <div class="col-md-6 col-lg-4">
+            {% include "researches/includes/research_card.html" %}
+        </div>
+    {% empty %}
+        <p>Исследований пока нет.</p>
+    {% endfor %}
+</div>
+{% endblock %}

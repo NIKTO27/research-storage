@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Файл не найден{% endblock %}
+{% block content %}
+<h1 class="text-danger">Файл не найден</h1>
+<a href="{% url 'files:list' %}" class="btn btn-outline-secondary">← к файлам</a>
+{% endblock %}

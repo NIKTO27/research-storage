@@ -1,7 +1,6 @@
 from django.conf import settings
-from django.http import HttpResponse
+from django.shortcuts import render
 
-from homepage.views import page
 from models.files import get_research_files, get_total_size
 from models.researches import find_research_by_id, sort_researches
 from storage import load_authors, load_categories, load_files
@@ -21,45 +20,28 @@ def load_all():
 
 
 def research_list(request):
-    researches, _ = load_all()
-    items = ""
-    for research in sort_researches(researches):
-        items += (
-            f'<a class="list-group-item list-group-item-action" '
-            f'href="/researches/{research.id}/">{research}</a>'
-        )
-    content = f"""
-    <h1>Исследования</h1>
-    <div class="list-group">{items}</div>
-    """
-    return HttpResponse(page("Исследования", content))
+    researches, files = load_all()
+    for research in researches:
+        research_files = get_research_files(files, research)
+        research.files_count = len(research_files)
+        research.files_size_bytes = get_total_size(research_files) * 1024
+    return render(
+        request,
+        "researches/research_list.html",
+        {"researches": sort_researches(researches)},
+    )
 
 
 def research_detail(request, research_id):
     researches, files = load_all()
     research = find_research_by_id(researches, research_id)
     if research is None:
-        content = """
-        <h1 class="text-danger">Исследование не найдено</h1>
-        <a href="/researches/" class="btn btn-outline-secondary">← назад</a>
-        """
-        return HttpResponse(page("Не найдено", content), status=404)
-    research_files = get_research_files(files, research)
-    rows = "".join(
-        f'<li class="list-group-item"><a href="/files/{f.id}/">{f.name}</a>'
-        f" — {f.size_kb} КБ</li>"
-        for f in research_files
-    ) or '<li class="list-group-item">Файлов нет</li>'
-    content = f"""
-    <h1>{research.title}</h1>
-    <p>{research.description}</p>
-    <ul class="list-group mb-3">
-        <li class="list-group-item">Категория: {research.category}</li>
-        <li class="list-group-item">Автор: {research.author}</li>
-        <li class="list-group-item">Дата: {research.date_value:%d.%m.%Y}</li>
-    </ul>
-    <h2 class="h4">Файлы ({get_total_size(research_files)} КБ)</h2>
-    <ul class="list-group mb-3">{rows}</ul>
-    <a href="/researches/" class="btn btn-outline-secondary">← назад</a>
-    """
-    return HttpResponse(page(research.title, content))
+        return render(request, "researches/not_found.html", status=404)
+    research_files = get_research_files(files, research, include_deleted=True)
+    active = [f for f in research_files if not f.is_deleted]
+    context = {
+        "research": research,
+        "files": research_files,
+        "total_size_bytes": get_total_size(active) * 1024,
+    }
+    return render(request, "researches/research_detail.html", context)

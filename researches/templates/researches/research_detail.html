@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ research.title }}{% endblock %}
+{% block content %}
+<h1>{{ research.title }}</h1>
+<p class="lead">{{ research.description|default:"Описание отсутствует." }}</p>
+<ul class="list-group mb-4">
+    <li class="list-group-item">Категория: {{ research.category.name }}</li>
+    <li class="list-group-item">Автор: {{ research.author.name }} ({{ research.author.email|lower }})</li>
+    <li class="list-group-item">Дата проведения: {{ research.date_value|date:"d E Y" }}</li>
+</ul>
+<h2 class="h4">Файлы результатов</h2>
+<table class="table bg-white align-middle">
+    <thead><tr><th>Файл</th><th>Формат</th><th>Размер</th><th>Загружен</th><th>Статус</th></tr></thead>
+    {% for file in files %}
+        <tr>
+            <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
+            <td>{{ file.extension|upper }}</td>
+            <td>{{ file.size_bytes|filesizeformat }}</td>
+            <td>{{ file.uploaded_value|date:"d.m.Y" }}</td>
+            <td>{% include "files/includes/file_status.html" %}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5" class="text-muted">Файлы ещё не загружены.</td></tr>
+    {% endfor %}
+</table>
+<p>Общий объём действующих файлов: <strong>{{ total_size_bytes|filesizeformat }}</strong></p>
+<a href="{% url 'researches:list' %}" class="btn btn-outline-secondary">← к исследованиям</a>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Исследование не найдено{% endblock %}
+{% block content %}
+<h1 class="text-danger">Исследование не найдено</h1>
+<a href="{% url 'researches:list' %}" class="btn btn-outline-secondary">← к исследованиям</a>
+{% endblock %}
