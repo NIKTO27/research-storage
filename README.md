@@ -38,10 +38,22 @@
 - добавление файла с проверкой уникальности имени в исследовании;
 - удаление файла, добавление исследования.
 
+## Объектная модель (ПР3)
+| Класс | Атрибуты | Поведение |
+|---|---|---|
+| Category | id, name, description | from_data() (@classmethod) |
+| Author | id, name, email, organization | validate_email() (@staticmethod), from_data() |
+| Research | id, title, category: Category, author: Author, research_date, description | matches(), age_days(), date_value |
+| ResearchFile | id, research: Research, name, size_kb, uploaded_at, is_deleted | delete(), restore(), is_large(), extension, validate_extension(), validate_size() |
+
+Удалённый файл не стирается из списка (is_deleted = True) и не занимает имя.
+
 ## Структура проекта
 - main.py — точка запуска и меню;
-- researches.py — работа с исследованиями;
-- files.py — работа с файлами результатов;
+- models/categories.py — класс Category;
+- models/authors.py — класс Author и функции работы с авторами;
+- models/researches.py — класс Research и функции коллекции исследований;
+- models/files.py — класс ResearchFile и функции работы с файлами;
 - storage.py — сохранение и загрузка данных (JSON);
 - utils.py — безопасный ввод чисел и дат;
 - data/ — JSON-файлы данных;

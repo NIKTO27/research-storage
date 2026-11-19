@@ -1,0 +1,32 @@
+[
+    {
+        "id": 1,
+        "name": "Анна Смирнова",
+        "email": "anna.smirnova@example.com",
+        "organization": "Институт биологии"
+    },
+    {
+        "id": 2,
+        "name": "Иван Петров",
+        "email": "ivan.petrov@example.com",
+        "organization": "Кафедра информатики"
+    },
+    {
+        "id": 3,
+        "name": "Олег Кузнецов",
+        "email": "oleg.kuznetsov@example.com",
+        "organization": "Лаборатория физхимии"
+    },
+    {
+        "id": 4,
+        "name": "Мария Волкова",
+        "email": "maria.volkova@example.com",
+        "organization": "Социологический центр"
+    },
+    {
+        "id": 5,
+        "name": "Сергей Орлов",
+        "email": "sergey.orlov@example.com",
+        "organization": "Физический факультет"
+    }
+]

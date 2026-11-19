@@ -4,20 +4,175 @@
         "research_id": 1,
         "name": "measurements.csv",
         "size_kb": 2048,
-        "uploaded_at": "2026-03-20"
+        "uploaded_at": "2026-03-20",
+        "is_deleted": false
     },
     {
         "id": 2,
         "research_id": 1,
         "name": "report.pdf",
         "size_kb": 3500,
-        "uploaded_at": "2026-03-28"
+        "uploaded_at": "2026-03-28",
+        "is_deleted": false
     },
     {
         "id": 3,
+        "research_id": 1,
+        "name": "photos.zip",
+        "size_kb": 18400,
+        "uploaded_at": "2026-03-29",
+        "is_deleted": false
+    },
+    {
+        "id": 4,
         "research_id": 2,
         "name": "model.ipynb",
         "size_kb": 840,
-        "uploaded_at": "2025-11-10"
+        "uploaded_at": "2025-11-10",
+        "is_deleted": false
+    },
+    {
+        "id": 5,
+        "research_id": 2,
+        "name": "dataset.csv",
+        "size_kb": 26300,
+        "uploaded_at": "2025-11-05",
+        "is_deleted": false
+    },
+    {
+        "id": 6,
+        "research_id": 2,
+        "name": "results.xlsx",
+        "size_kb": 410,
+        "uploaded_at": "2025-11-20",
+        "is_deleted": false
+    },
+    {
+        "id": 7,
+        "research_id": 3,
+        "name": "viscosity.xlsx",
+        "size_kb": 120,
+        "uploaded_at": "2025-06-25",
+        "is_deleted": false
+    },
+    {
+        "id": 8,
+        "research_id": 3,
+        "name": "draft.docx",
+        "size_kb": 95,
+        "uploaded_at": "2025-06-22",
+        "is_deleted": true
+    },
+    {
+        "id": 9,
+        "research_id": 4,
+        "name": "survey.csv",
+        "size_kb": 640,
+        "uploaded_at": "2026-02-01",
+        "is_deleted": false
+    },
+    {
+        "id": 10,
+        "research_id": 4,
+        "name": "report.pdf",
+        "size_kb": 1900,
+        "uploaded_at": "2026-02-10",
+        "is_deleted": false
+    },
+    {
+        "id": 11,
+        "research_id": 5,
+        "name": "pendulum.py",
+        "size_kb": 12,
+        "uploaded_at": "2025-09-14",
+        "is_deleted": false
+    },
+    {
+        "id": 12,
+        "research_id": 5,
+        "name": "plots.png",
+        "size_kb": 730,
+        "uploaded_at": "2025-09-15",
+        "is_deleted": false
+    },
+    {
+        "id": 13,
+        "research_id": 6,
+        "name": "samples.xlsx",
+        "size_kb": 260,
+        "uploaded_at": "2025-07-15",
+        "is_deleted": false
+    },
+    {
+        "id": 14,
+        "research_id": 7,
+        "name": "plants_model.zip",
+        "size_kb": 48200,
+        "uploaded_at": "2026-02-25",
+        "is_deleted": false
+    },
+    {
+        "id": 15,
+        "research_id": 7,
+        "name": "accuracy.csv",
+        "size_kb": 35,
+        "uploaded_at": "2026-02-26",
+        "is_deleted": false
+    },
+    {
+        "id": 16,
+        "research_id": 8,
+        "name": "kinetics.xlsx",
+        "size_kb": 88,
+        "uploaded_at": "2024-12-10",
+        "is_deleted": false
+    },
+    {
+        "id": 17,
+        "research_id": 10,
+        "name": "answers.csv",
+        "size_kb": 1500,
+        "uploaded_at": "2025-05-06",
+        "is_deleted": false
+    },
+    {
+        "id": 18,
+        "research_id": 10,
+        "name": "summary.pdf",
+        "size_kb": 2200,
+        "uploaded_at": "2025-05-12",
+        "is_deleted": false
+    },
+    {
+        "id": 19,
+        "research_id": 11,
+        "name": "thermal.csv",
+        "size_kb": 3100,
+        "uploaded_at": "2026-04-06",
+        "is_deleted": false
+    },
+    {
+        "id": 20,
+        "research_id": 12,
+        "name": "co2_regions.csv",
+        "size_kb": 15800,
+        "uploaded_at": "2025-12-21",
+        "is_deleted": false
+    },
+    {
+        "id": 21,
+        "research_id": 12,
+        "name": "notes.txt",
+        "size_kb": 4,
+        "uploaded_at": "2025-12-22",
+        "is_deleted": true
+    },
+    {
+        "id": 22,
+        "research_id": 13,
+        "name": "markers.xlsx",
+        "size_kb": 970,
+        "uploaded_at": "2025-09-03",
+        "is_deleted": false
     }
 ]
