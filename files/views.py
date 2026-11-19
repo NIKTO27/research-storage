@@ -1,8 +1,12 @@
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from categories.models import Category
 from homepage.utils import paginate, parse_int, text_search
+from researches.models import Research
 
+from .forms import FileStatusForm, FileUploadForm
 from .models import MAX_FILE_SIZE_KB, ResearchFile
 
 SORT_OPTIONS = {
@@ -77,3 +81,50 @@ def file_search(request):
         "files": files,
     }
     return render(request, "files/file_search.html", context)
+
+
+def file_upload(request, slug):
+    """Загрузка файла результата к исследованию (multipart-форма)."""
+    research = get_object_or_404(Research, slug=slug)
+    form = FileUploadForm(
+        request.POST or None, request.FILES or None, research=research
+    )
+    if form.is_valid():
+        file = form.save()
+        messages.success(request, f"Файл «{file.name}» загружен.")
+        return redirect(research)
+    return render(
+        request,
+        "files/file_upload.html",
+        {"form": form, "research": research},
+    )
+
+
+@require_POST
+def file_change_status(request, file_id):
+    """Архивировать, удалить или восстановить файл (только POST + CSRF)."""
+    file = get_object_or_404(ResearchFile, pk=file_id)
+    form = FileStatusForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Некорректный статус файла.")
+    else:
+        new_status = form.cleaned_data["status"]
+        if (
+            new_status == ResearchFile.Status.ACTIVE
+            and ResearchFile.objects.name_taken(
+                file.research, file.name, exclude_pk=file.pk
+            )
+        ):
+            messages.error(
+                request,
+                f"Нельзя восстановить «{file.name}»: в исследовании уже "
+                "есть доступный файл с таким именем.",
+            )
+        else:
+            file.status = new_status
+            file.save(update_fields=["status"])
+            messages.success(
+                request,
+                f"Статус файла «{file.name}»: {file.get_status_display()}.",
+            )
+    return redirect(request.POST.get("next") or file.get_absolute_url())

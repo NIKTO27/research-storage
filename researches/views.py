@@ -1,59 +1,81 @@
 from django.db.models import Avg, Count, Max, Q, Sum
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 
 from authors.models import Author
 from categories.models import Category
 from files.models import ResearchFile
-from homepage.utils import paginate, parse_date, parse_int, text_search
+from homepage.utils import paginate, text_search
 
+from .forms import ResearchFilterForm, ResearchForm
 from .models import Research
 
-SORT_OPTIONS = {
-    "new": ("-research_date", "Сначала новые"),
-    "old": ("research_date", "Сначала старые"),
-    "title": ("title", "По названию"),
-    "files": ("-files_count", "По количеству файлов"),
-    "size": ("-files_size", "По объёму файлов"),
+SORT_FIELDS = {
+    "new": "-research_date",
+    "old": "research_date",
+    "title": "title",
+    "files": "-files_count",
+    "size": "-files_size",
 }
 
 
-def research_list(request):
-    """Исследования: поиск, фильтры, сортировка, пагинация."""
-    researches = Research.objects.with_related().with_file_stats()
-    researches = text_search(
-        researches, request.GET.get("q"), "title", "description"
-    )
-    category_id = parse_int(request.GET.get("category"))
-    if category_id:
-        researches = researches.filter(category_id=category_id)
-    author_id = parse_int(request.GET.get("author"))
-    if author_id:
-        researches = researches.filter(author_id=author_id)
-    date_from = parse_date(request.GET.get("date_from"))
-    date_to = parse_date(request.GET.get("date_to"))
-    if date_from:
-        researches = researches.filter(research_date__gte=date_from)
-    if date_to:
-        researches = researches.filter(research_date__lte=date_to)
-    has_files = request.GET.get("has_files")
-    if has_files == "yes":
+def filter_researches(researches, data):
+    """Применить очищенные данные формы фильтрации."""
+    researches = text_search(researches, data["q"], "title", "description")
+    if data["category"]:
+        researches = researches.filter(category=data["category"])
+    if data["author"]:
+        researches = researches.filter(author=data["author"])
+    if data["date_from"]:
+        researches = researches.filter(research_date__gte=data["date_from"])
+    if data["date_to"]:
+        researches = researches.filter(research_date__lte=data["date_to"])
+    if data["has_files"] == "yes":
         researches = researches.filter(files_count__gt=0)
-    elif has_files == "no":
+    elif data["has_files"] == "no":
         researches = researches.filter(files_count=0)
+    return researches.order_by(
+        SORT_FIELDS.get(data["sort"], "-research_date"), "title"
+    )
 
-    sort = request.GET.get("sort", "new")
-    if sort not in SORT_OPTIONS:
-        sort = "new"
-    researches = researches.order_by(SORT_OPTIONS[sort][0], "title")
 
-    context = {
-        "page_obj": paginate(request, researches, 6),
-        "categories": Category.objects.only("id", "name"),
-        "authors": Author.objects.only("id", "name"),
-        "sort_options": {k: v[1] for k, v in SORT_OPTIONS.items()},
-        "filters": request.GET,
-    }
+def research_list(request):
+    """Исследования: форма фильтрации, сортировка, пагинация."""
+    form = ResearchFilterForm(request.GET or None)
+    researches = Research.objects.with_related().with_file_stats().order_by(
+        "-research_date", "title"
+    )
+    if form.is_valid():
+        researches = filter_researches(researches, form.cleaned_data)
+    context = {"form": form, "page_obj": paginate(request, researches, 6)}
     return render(request, "researches/research_list.html", context)
+
+
+def research_create(request):
+    """Новое исследование: GET — пустая форма, POST — сохранение."""
+    form = ResearchForm(request.POST or None)
+    if form.is_valid():
+        research = form.save()
+        messages.success(request, f"Исследование «{research}» создано.")
+        return redirect(research)
+    return render(
+        request, "researches/research_form.html", {"form": form}
+    )
+
+
+def research_update(request, slug):
+    """Редактирование исследования (ModelForm с instance)."""
+    research = get_object_or_404(Research, slug=slug)
+    form = ResearchForm(request.POST or None, instance=research)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Изменения сохранены.")
+        return redirect(research)
+    return render(
+        request,
+        "researches/research_form.html",
+        {"form": form, "research": research},
+    )
 
 
 def research_detail(request, slug):

@@ -1,3 +1,5 @@
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from .models import ResearchFile
@@ -41,3 +43,65 @@ def test_file_list_filters_by_status(client, research_file):
 def test_file_search_by_type(client, research_file):
     response = client.get(reverse("files:search"), {"ext": "csv"})
     assert list(response.context["files"]) == [research_file]
+
+
+# ---------- ПР11: загрузка файлов и смена статуса ----------
+
+
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    return tmp_path
+
+
+def upload(client, research, name, content=b"a,b\n1,2\n"):
+    url = reverse("researches:upload", args=[research.slug])
+    return client.post(url, {"file": SimpleUploadedFile(name, content)})
+
+
+def test_upload_creates_file_with_metadata(client, research, media):
+    response = upload(client, research, "results.csv", b"x" * 3000)
+    file = ResearchFile.objects.get(name="results.csv")
+    assert response.status_code == 302
+    assert file.extension == "csv"
+    assert file.size_kb == 3
+    assert file.file.name.endswith(".csv")
+
+
+def test_upload_rejects_wrong_format(client, research, media):
+    response = upload(client, research, "virus.exe")
+    assert "file" in response.context["form"].errors
+
+
+def test_upload_rejects_empty_file(client, research, media):
+    response = upload(client, research, "empty.csv", b"")
+    assert "file" in response.context["form"].errors
+
+
+def test_upload_rejects_duplicate_name(client, research_file, media):
+    response = upload(client, research_file.research, "measurements.csv")
+    assert "уже есть файл" in str(response.context["form"].errors)
+
+
+def test_status_change_requires_post(client, research_file):
+    url = reverse("files:status", args=[research_file.pk])
+    assert client.get(url).status_code == 405
+    client.post(url, {"status": "archived"})
+    research_file.refresh_from_db()
+    assert research_file.status == ResearchFile.Status.ARCHIVED
+
+
+def test_cyrillic_file_names_compared_case_insensitive(research):
+    ResearchFile.objects.create(research=research, name="Отчёт.pdf", size_kb=5)
+    assert ResearchFile.objects.name_taken(research, "ОТЧЁТ.PDF")
+
+
+def test_restore_blocked_when_name_taken(client, research_file, media):
+    research_file.mark_deleted()
+    upload(client, research_file.research, "Measurements.CSV")
+    client.post(
+        reverse("files:status", args=[research_file.pk]),
+        {"status": "active"},
+    )
+    research_file.refresh_from_db()
+    assert research_file.status == ResearchFile.Status.DELETED

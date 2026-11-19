@@ -2,7 +2,13 @@
 {% load storage_tags %}
 {% block title %}{{ research.title }}{% endblock %}
 {% block content %}
-<h1>{{ research.title }}</h1>
+<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+    <h1>{{ research.title }}</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'researches:upload' research.slug %}" class="btn btn-success">+ Загрузить файл</a>
+        <a href="{% url 'researches:update' research.slug %}" class="btn btn-outline-primary">Редактировать</a>
+    </div>
+</div>
 <p class="lead">{{ research.description|default:"Описание отсутствует." }}</p>
 <ul class="list-group mb-4">
     <li class="list-group-item">Категория:
@@ -14,7 +20,7 @@
 </ul>
 <h2 class="h4">Файлы результатов</h2>
 <table class="table bg-white align-middle">
-    <thead><tr><th>Файл</th><th>Формат</th><th>Размер</th><th>Загружен</th><th>Статус</th></tr></thead>
+    <thead><tr><th>Файл</th><th>Формат</th><th>Размер</th><th>Загружен</th><th>Статус</th><th></th></tr></thead>
     {% for file in files %}
         <tr>
             <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
@@ -22,9 +28,10 @@
             <td>{{ file.size_kb|kbsize }}</td>
             <td>{{ file.uploaded_at|date:"d.m.Y" }}</td>
             <td>{% include "files/includes/file_status.html" %}</td>
+            <td class="text-end">{% include "files/includes/file_actions.html" %}</td>
         </tr>
     {% empty %}
-        <tr><td colspan="5" class="text-muted">Файлы ещё не загружены.</td></tr>
+        <tr><td colspan="6" class="text-muted">Файлы ещё не загружены.</td></tr>
     {% endfor %}
 </table>
 <p>Доступных файлов: {{ research.files_count }}, общий объём: <strong>{{ research.files_size|kbsize }}</strong></p>

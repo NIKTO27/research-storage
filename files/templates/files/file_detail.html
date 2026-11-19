@@ -18,5 +18,8 @@
     </li>
     <li class="list-group-item">Загружен: {{ file.uploaded_at|date:"d E Y" }}</li>
 </ul>
-<a href="{% url 'files:list' %}" class="btn btn-outline-secondary">← к файлам</a>
+<div class="d-flex gap-2 align-items-center flex-wrap">
+    {% include "files/includes/file_actions.html" %}
+    <a href="{% url 'files:list' %}" class="btn btn-sm btn-outline-secondary">← к файлам</a>
+</div>
 {% endblock %}

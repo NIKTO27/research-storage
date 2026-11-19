@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Загрузка файла{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <h1 class="h3">Загрузка файла результата</h1>
+        <p class="text-muted">Исследование: {{ research.title }}</p>
+        <form method="post" enctype="multipart/form-data" novalidate class="form-card">
+            {% csrf_token %}
+            {% for field in form %}
+                {% include "includes/form_field.html" %}
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">Загрузить</button>
+            <a href="{{ research.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

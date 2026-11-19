@@ -1,6 +1,7 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Case, Value, When
+from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils import timezone
 
@@ -44,7 +45,10 @@ class FileQuerySet(models.QuerySet):
 
     def name_taken(self, research, name, exclude_pk=None):
         """Занято ли имя среди хранимых файлов исследования."""
-        queryset = self.stored().filter(research=research, name__iexact=name)
+        # iexact в SQLite не работает с кириллицей, поэтому Lower()
+        queryset = self.stored().annotate(name_lower=Lower("name")).filter(
+            research=research, name_lower=name.lower()
+        )
         if exclude_pk:
             queryset = queryset.exclude(pk=exclude_pk)
         return queryset.exists()
@@ -65,6 +69,11 @@ class ResearchFile(models.Model):
         verbose_name="Исследование",
     )
     name = models.CharField(max_length=255, verbose_name="Имя файла")
+    file = models.FileField(
+        upload_to="research_files/%Y/%m/",
+        blank=True,
+        verbose_name="Файл",
+    )
     extension = models.CharField(
         max_length=10, db_index=True, editable=False, verbose_name="Формат",
     )

@@ -1,0 +1,18 @@
+<div class="d-inline-flex gap-1 flex-wrap">
+    {% if file.file %}
+        <a href="{{ file.file.url }}" class="btn btn-sm btn-outline-success" download>Скачать</a>
+    {% endif %}
+    {% for value, label in file.Status.choices %}
+        {% if value != file.status %}
+            <form method="post" action="{% url 'files:status' file.id %}"
+                  {% if value == "deleted" %}data-confirm="Пометить файл «{{ file.name }}» удалённым?"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="status" value="{{ value }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm {% if value == 'deleted' %}btn-outline-danger{% elif value == 'archived' %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">
+                    {% if value == "active" %}Восстановить{% elif value == "archived" %}В архив{% else %}Удалить{% endif %}
+                </button>
+            </form>
+        {% endif %}
+    {% endfor %}
+</div>

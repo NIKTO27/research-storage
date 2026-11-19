@@ -13,6 +13,11 @@
 <body class="d-flex flex-column min-vh-100">
     {% include "includes/header.html" %}
     <main class="container flex-grow-1 py-4">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
         {% block content %}{% endblock %}
     </main>
     {% include "includes/footer.html" %}

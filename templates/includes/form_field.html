@@ -1,0 +1,10 @@
+<div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">
+        {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+    </label>
+    {{ field }}
+    <div class="form-text" id="{{ field.id_for_label }}-hint">{{ field.help_text }}</div>
+    {% for error in field.errors %}
+        <div class="invalid-feedback d-block">{{ error }}</div>
+    {% endfor %}
+</div>

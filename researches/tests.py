@@ -46,3 +46,69 @@ def test_statistics_page(client, research_file):
     totals = client.get(reverse("researches:statistics")).context["totals"]
     assert totals["files_archived"] == 1
     assert totals["files_active"] == 0
+
+
+# ---------- ПР11: формы ----------
+
+def form_data(research, **changes):
+    data = {
+        "title": "Новое исследование почвы",
+        "description": "",
+        "category": research.category.pk,
+        "author": research.author.pk,
+        "research_date": "2025-05-01",
+    }
+    data.update(changes)
+    return data
+
+
+def test_filter_form_rejects_reversed_period(client, research):
+    response = client.get(
+        reverse("researches:list"),
+        {"date_from": "2026-01-01", "date_to": "2025-01-01"},
+    )
+    form = response.context["form"]
+    assert form.non_field_errors()
+    assert response.context["page_obj"].paginator.count == 1
+
+
+def test_filter_form_invalid_author_does_not_crash(client, research):
+    response = client.get(reverse("researches:list"), {"author": "abc"})
+    assert response.status_code == 200
+    assert "author" in response.context["form"].errors
+
+
+def test_create_research(client, research):
+    response = client.post(reverse("researches:create"), form_data(research))
+    created = Research.objects.get(title="Новое исследование почвы")
+    assert response.status_code == 302
+    assert response.url == created.get_absolute_url()
+
+
+def test_future_date_rejected(client, research):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    tomorrow = timezone.localdate() + timedelta(days=1)
+    response = client.post(
+        reverse("researches:create"),
+        form_data(research, research_date=tomorrow.isoformat()),
+    )
+    assert "research_date" in response.context["form"].errors
+
+
+def test_duplicate_title_for_author_rejected(client, research):
+    response = client.post(
+        reverse("researches:create"),
+        form_data(research, title="  РОСТ   бактерий "),
+    )
+    assert "уже есть исследование" in str(
+        response.context["form"].non_field_errors()
+    )
+
+
+def test_edit_keeps_own_title(client, research):
+    url = reverse("researches:update", args=[research.slug])
+    response = client.post(url, form_data(research, title="Рост бактерий"))
+    assert response.status_code == 302
