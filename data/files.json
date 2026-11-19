@@ -1,0 +1,23 @@
+[
+    {
+        "id": 1,
+        "research_id": 1,
+        "name": "measurements.csv",
+        "size_kb": 2048,
+        "uploaded_at": "2026-03-20"
+    },
+    {
+        "id": 2,
+        "research_id": 1,
+        "name": "report.pdf",
+        "size_kb": 3500,
+        "uploaded_at": "2026-03-28"
+    },
+    {
+        "id": 3,
+        "research_id": 2,
+        "name": "model.ipynb",
+        "size_kb": 840,
+        "uploaded_at": "2025-11-10"
+    }
+]

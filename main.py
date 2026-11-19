@@ -1,72 +1,142 @@
-"""Сервис хранения результатов исследований — начальный сценарий (ПР1).
+"""Сервис хранения результатов исследований — консольное приложение (ПР2)."""
+from files import (
+    add_file,
+    get_research_files,
+    get_total_size,
+    get_upload_status,
+    is_extension_allowed,
+    is_size_allowed,
+    remove_file,
+)
+from researches import (
+    add_research,
+    filter_researches_by_category,
+    filter_researches_by_period,
+    find_research,
+    get_categories,
+    sort_researches,
+)
+from storage import load_files, load_researches, save_files, save_researches
+from utils import input_date, input_int
 
-Проверка возможности загрузки файла результата к исследованию.
-"""
-from datetime import date
+RESEARCHES_FILE = "data/researches.json"
+FILES_FILE = "data/files.json"
 
-research_title = "Влияние температуры на рост бактерий"
-category = "Биология"
-author = "Анна Смирнова"
-research_date = date(2026, 3, 15)
-
-file_name = "Results_Measurements.CSV"
-file_size_kb = "2048"  # размер приходит строкой, как из формы ввода
-
-MAX_FILE_SIZE_KB = 51200  # 50 МБ
-
-
-def get_extension(name):
-    """Вернуть расширение файла в нижнем регистре."""
-    if "." not in name:
-        return ""
-    return name.rsplit(".", 1)[1].lower()
-
-
-def is_extension_allowed(extension):
-    """Проверить, что формат файла разрешён для хранения."""
-    if extension == "pdf" or extension == "docx":
-        return True
-    elif extension == "xlsx" or extension == "csv" or extension == "txt":
-        return True
-    elif extension == "zip" or extension == "py" or extension == "ipynb":
-        return True
-    return False
-
-
-def check_file_size(size_kb):
-    """Проверить размер файла (size_kb — строка или число)."""
-    size_kb = int(size_kb)
-    if size_kb <= 0:
-        return "Ошибка: пустой файл"
-    elif size_kb > MAX_FILE_SIZE_KB:
-        return f"Файл слишком большой: {size_kb / 1024:.1f} МБ"
-    return "Размер файла допустим"
+MENU = """
+=== Хранилище результатов исследований ===
+1. Показать исследования
+2. Найти исследование
+3. Исследования категории
+4. Исследования за период
+5. Файлы исследования
+6. Проверить файл перед загрузкой
+7. Добавить файл
+8. Удалить файл
+9. Добавить исследование
+0. Выход"""
 
 
-def get_upload_status(is_allowed, is_size_ok):
-    """Вернуть итоговый статус загрузки файла."""
-    if is_allowed and is_size_ok:
-        return "Файл можно загрузить"
-    return "Файл не может быть загружен"
+def show_researches(researches: list[dict]) -> None:
+    """Вывести список исследований."""
+    if not researches:
+        print("Исследования не найдены")
+        return
+    for research in researches:
+        print(
+            f"{research['id']:>3}. {research['title']} "
+            f"[{research['category']}] — {research['author']}, "
+            f"{research['research_date']}"
+        )
 
 
-def get_research_age(started, today):
-    """Сколько дней прошло с даты исследования."""
-    days = (today - started).days
-    if days < 0:
-        return "Исследование запланировано"
-    return f"Исследование проведено {days} дн. назад"
+def show_files(files: list[dict]) -> None:
+    """Вывести список файлов и их суммарный размер."""
+    if not files:
+        print("Файлов нет")
+        return
+    for file in files:
+        print(f"#{file['id']}: {file['name']} ({file['size_kb']} КБ)")
+    print(f"Всего: {get_total_size(files) / 1024:.1f} МБ")
 
 
-today = date(2026, 9, 1)
-extension = get_extension(file_name)
-size_status = check_file_size(file_size_kb)
-allowed = is_extension_allowed(extension)
+def select_research(researches: dict[int, dict]) -> int | None:
+    """Запросить идентификатор исследования и проверить его наличие."""
+    research_id = input_int("ID исследования: ")
+    if research_id not in researches:
+        print("Исследование не найдено")
+        return None
+    return research_id
 
-print(f"Исследование: {research_title}")
-print(f"Категория: {category}, автор: {author}")
-print(get_research_age(research_date, today))
-print(f"Файл: {file_name} (формат: {extension}, {file_size_kb} КБ)")
-print("Формат разрешён" if allowed else "Формат не поддерживается")
-print(size_status)
-print(get_upload_status(allowed, size_status == "Размер файла допустим"))
+
+def main() -> None:
+    """Точка запуска: меню приложения."""
+    researches = load_researches(RESEARCHES_FILE)
+    files = load_files(FILES_FILE)
+    while True:
+        print(MENU)
+        choice = input("Выберите действие: ").strip()
+        if choice == "0":
+            break
+        elif choice == "1":
+            show_researches(sort_researches(researches))
+        elif choice == "2":
+            show_researches(find_research(researches, input("Запрос: ")))
+        elif choice == "3":
+            print("Категории:", ", ".join(sorted(get_categories(researches))))
+            show_researches(list(
+                filter_researches_by_category(researches, input("Категория: "))
+            ))
+        elif choice == "4":
+            show_researches(filter_researches_by_period(
+                researches, input_date("С даты: "), input_date("По дату: ")
+            ))
+        elif choice == "5":
+            research_id = select_research(researches)
+            if research_id is not None:
+                show_files(get_research_files(files, research_id))
+        elif choice == "6":
+            name = input("Имя файла: ")
+            size_kb = input_int("Размер, КБ: ")
+            print(get_upload_status(
+                is_extension_allowed(name), is_size_allowed(size_kb)
+            ))
+        elif choice == "7":
+            research_id = select_research(researches)
+            if research_id is not None:
+                try:
+                    file = add_file(
+                        files, research_id, input("Имя файла: "),
+                        input_int("Размер, КБ: "),
+                    )
+                except ValueError as error:
+                    print(f"Ошибка: {error}")
+                else:
+                    save_files(FILES_FILE, files)
+                    print(f"Файл добавлен: #{file['id']}")
+        elif choice == "8":
+            if remove_file(files, input_int("ID файла: ")):
+                save_files(FILES_FILE, files)
+                print("Файл удалён")
+            else:
+                print("Файл не найден")
+        elif choice == "9":
+            try:
+                add_research(
+                    researches,
+                    input("Название: "),
+                    input("Категория: "),
+                    input("Автор: "),
+                    input_date("Дата (ДД.ММ.ГГГГ): "),
+                    input("Описание: "),
+                )
+            except ValueError as error:
+                print(f"Ошибка: {error}")
+            else:
+                save_researches(RESEARCHES_FILE, researches)
+                print("Исследование добавлено")
+        else:
+            print("Неизвестная команда")
+
+
+if __name__ == "__main__":
+    main()
