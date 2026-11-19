@@ -2,6 +2,57 @@
 {% block title %}Файлы результатов{% endblock %}
 {% block content %}
 <h1>Файлы результатов</h1>
-<p class="text-muted">Всего записей: {{ files|length }}</p>
-{% include "files/includes/file_table.html" %}
+<form method="get" class="filter-panel row g-2 align-items-end mb-4">
+    <div class="col-md-3">
+        <label class="form-label" for="q">Поиск</label>
+        <input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Имя файла или исследование">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="ext">Формат</label>
+        <select class="form-select" id="ext" name="ext">
+            <option value="">Все</option>
+            {% for value in extensions %}
+                <option value="{{ value }}" {% if filters.ext == value %}selected{% endif %}>{{ value|upper }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="category">Категория</label>
+        <select class="form-select" id="category" name="category">
+            <option value="">Все</option>
+            {% for category in categories %}
+                <option value="{{ category.id }}" {% if filters.category == category.id|stringformat:"d" %}selected{% endif %}>{{ category.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="status">Статус</label>
+        <select class="form-select" id="status" name="status">
+            <option value="active" {% if status == "active" %}selected{% endif %}>Доступные</option>
+            <option value="deleted" {% if status == "deleted" %}selected{% endif %}>Удалённые</option>
+            <option value="all" {% if status == "all" %}selected{% endif %}>Все</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="sort">Сортировка</label>
+        <select class="form-select" id="sort" name="sort">
+            {% for value, label in sort_options.items %}
+                <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-1 form-check ms-2">
+        <input class="form-check-input" type="checkbox" id="large" name="large" value="1" {% if filters.large == "1" %}checked{% endif %}>
+        <label class="form-check-label" for="large">≥ 10 МБ</label>
+    </div>
+    <div class="col-md-auto">
+        <button class="btn btn-primary" type="submit">Применить</button>
+        <a class="btn btn-outline-secondary" href="{% url 'files:list' %}">Сброс</a>
+    </div>
+</form>
+<p class="text-muted">Найдено файлов: {{ page_obj.paginator.count }}</p>
+{% with files=page_obj %}
+    {% include "files/includes/file_table.html" %}
+{% endwith %}
+{% include "includes/pagination.html" %}
 {% endblock %}

@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% load storage_tags %}
 {% block title %}{{ research.title }}{% endblock %}
 {% block content %}
 <h1>{{ research.title }}</h1>
 <p class="lead">{{ research.description|default:"Описание отсутствует." }}</p>
 <ul class="list-group mb-4">
-    <li class="list-group-item">Категория: {{ research.category_name }}</li>
-    <li class="list-group-item">Автор: {{ research.author_name }} ({{ research.author_email|lower }})</li>
+    <li class="list-group-item">Категория:
+        <a href="{% url 'categories:detail' research.category.id %}">{{ research.category.name }}</a></li>
+    <li class="list-group-item">Автор:
+        <a href="{% url 'authors:detail' research.author.id %}">{{ research.author.name }}</a>
+        ({{ research.author.email|lower }})</li>
     <li class="list-group-item">Дата проведения: {{ research.research_date|date:"d E Y" }}</li>
 </ul>
 <h2 class="h4">Файлы результатов</h2>
@@ -15,7 +19,7 @@
         <tr>
             <td><a href="{% url 'files:detail' file.id %}">{{ file.name }}</a></td>
             <td>{{ file.extension|upper }}</td>
-            <td>{{ file.size_bytes|filesizeformat }}</td>
+            <td>{{ file.size_kb|kbsize }}</td>
             <td>{{ file.uploaded_at|date:"d.m.Y" }}</td>
             <td>{% include "files/includes/file_status.html" %}</td>
         </tr>
@@ -23,6 +27,14 @@
         <tr><td colspan="5" class="text-muted">Файлы ещё не загружены.</td></tr>
     {% endfor %}
 </table>
-<p>Общий объём действующих файлов: <strong>{{ total_size_bytes|filesizeformat }}</strong></p>
+<p>Действующих файлов: {{ research.files_count }}, общий объём: <strong>{{ research.files_size|kbsize }}</strong></p>
+{% if same_category %}
+    <h2 class="h5 mt-4">Другие исследования категории «{{ research.category.name }}»</h2>
+    <ul>
+        {% for item in same_category %}
+            <li><a href="{% url 'researches:detail' item.id %}">{{ item.title }}</a></li>
+        {% endfor %}
+    </ul>
+{% endif %}
 <a href="{% url 'researches:list' %}" class="btn btn-outline-secondary">← к исследованиям</a>
 {% endblock %}

@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% load storage_tags %}
 {% block title %}{{ file.name }}{% endblock %}
 {% block content %}
 <h1>{{ file.name }} {% include "files/includes/file_status.html" %}</h1>
 <ul class="list-group mb-3">
     <li class="list-group-item">
         Исследование:
-        <a href="{% url 'researches:detail' file.research_id %}">{{ file.research_title }}</a>
+        <a href="{% url 'researches:detail' file.research.id %}">{{ file.research.title }}</a>
     </li>
-    <li class="list-group-item">Категория: {{ file.category_name }}</li>
-    <li class="list-group-item">Автор: {{ file.author_name }}</li>
+    <li class="list-group-item">Категория: {{ file.research.category.name }}</li>
+    <li class="list-group-item">Автор:
+        <a href="{% url 'authors:detail' file.research.author.id %}">{{ file.research.author.name }}</a></li>
     <li class="list-group-item">Формат: {{ file.extension|upper }}</li>
     <li class="list-group-item">
-        Размер: {{ file.size_bytes|filesizeformat }}
+        Размер: {{ file.size_kb|kbsize }}
         {% if file.is_large %}<span class="badge bg-warning text-dark">большой файл</span>{% endif %}
     </li>
     <li class="list-group-item">Загружен: {{ file.uploaded_at|date:"d E Y" }}</li>

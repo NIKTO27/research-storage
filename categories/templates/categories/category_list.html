@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Категории{% endblock %}
+{% block content %}
+<h1>Категории исследований</h1>
+<div class="row g-3">
+    {% for category in categories %}
+        <div class="col-md-4">
+            <a href="{% url 'categories:detail' category.id %}" class="text-decoration-none text-reset">
+                <div class="stat-card h-100">
+                    <h2 class="h5">{{ category.name }}</h2>
+                    <p class="text-muted small">{{ category.description|default:"Без описания" }}</p>
+                    <span class="badge category-badge">{{ category.researches_count }} исследований</span>
+                </div>
+            </a>
+        </div>
+    {% empty %}
+        <p>Категорий нет.</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load storage_tags %}
 {% block title %}Статистика хранилища{% endblock %}
 {% block content %}
 <h1>Статистика хранилища</h1>
@@ -10,10 +11,10 @@
         <div class="stat-value">{{ totals.files_total }}</div>записей о файлах
     </div></div>
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ totals.size_bytes|filesizeformat }}</div>общий объём
+        <div class="stat-value">{{ totals.total_kb|kbsize }}</div>общий объём
     </div></div>
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ totals.largest_bytes|filesizeformat }}</div>самый большой файл
+        <div class="stat-value">{{ totals.largest_kb|kbsize }}</div>самый большой файл
     </div></div>
 </div>
 <div class="row g-4">
@@ -21,31 +22,33 @@
         <h2 class="h5">По категориям</h2>
         <table class="table table-sm bg-white">
             <thead><tr><th>Категория</th><th>Исследований</th><th>Файлов</th><th>Объём</th></tr></thead>
-            {% for item in by_category %}
-                <tr><td>{{ item.category_name }}</td><td>{{ item.researches_count }}</td>
-                    <td>{{ item.files_count }}</td><td>{{ item.size_bytes|filesizeformat }}</td></tr>
+            {% for category in by_category %}
+                <tr><td><a href="{% url 'categories:detail' category.id %}">{{ category.name }}</a></td>
+                    <td>{{ category.researches_count }}</td>
+                    <td>{{ category.files_count }}</td><td>{{ category.total_kb|kbsize }}</td></tr>
             {% endfor %}
         </table>
         <h2 class="h5 mt-4">По форматам файлов</h2>
         <table class="table table-sm bg-white">
-            <thead><tr><th>Формат</th><th>Файлов</th><th>Объём</th><th>Средний размер, КБ</th></tr></thead>
+            <thead><tr><th>Формат</th><th>Файлов</th><th>Объём</th><th>Средний размер</th></tr></thead>
             {% for item in by_extension %}
                 <tr><td>{{ item.extension|upper }}</td><td>{{ item.files_count }}</td>
-                    <td>{{ item.size_bytes|filesizeformat }}</td><td>{{ item.avg_kb|floatformat:1 }}</td></tr>
+                    <td>{{ item.total_kb|kbsize }}</td><td>{{ item.avg_kb|kbsize }}</td></tr>
             {% endfor %}
         </table>
     </div>
     <div class="col-lg-5">
         <h2 class="h5">Исследования по авторам</h2>
         <table class="table table-sm bg-white">
-            {% for item in by_author %}
-                <tr><td>{{ item.author_name }}</td><td class="text-end">{{ item.researches_count }}</td></tr>
+            {% for author in by_author %}
+                <tr><td><a href="{% url 'authors:detail' author.id %}">{{ author.name }}</a></td>
+                    <td class="text-end">{{ author.researches_count }}</td></tr>
             {% endfor %}
         </table>
         <h2 class="h5 mt-4">Самые активные авторы (более 2 исследований)</h2>
         <ul>
-            {% for item in productive %}
-                <li>{{ item.author_name }} — {{ item.researches_count }}</li>
+            {% for author in productive %}
+                <li>{{ author.name }} — {{ author.researches_count }}</li>
             {% empty %}
                 <li class="text-muted">Нет таких авторов</li>
             {% endfor %}

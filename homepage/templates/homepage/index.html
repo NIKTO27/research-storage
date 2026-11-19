@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load storage_tags %}
 {% block content %}
 <section class="hero p-5 mb-4 rounded-3">
     <h1 class="display-5">Хранилище результатов исследований</h1>
@@ -9,20 +10,32 @@
     <a href="{% url 'researches:list' %}" class="btn btn-light me-2">Исследования</a>
     <a href="{% url 'files:list' %}" class="btn btn-outline-light">Файлы</a>
 </section>
-<div class="row g-3">
+<div class="row g-3 mb-4">
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ researches_count }}</div>
-        всего исследований
+        <div class="stat-value">{{ researches_count }}</div>всего исследований
     </div></div>
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ files_count }}</div>файлов
+        <div class="stat-value">{{ files_count }}</div>действующих файлов
     </div></div>
     <div class="col-md-3"><div class="stat-card">
-        <div class="stat-value">{{ total_size_bytes|filesizeformat }}</div>
-        общий объём
+        <div class="stat-value">{{ total_size_bytes|filesizeformat }}</div>общий объём
     </div></div>
     <div class="col-md-3"><div class="stat-card">
         <div class="stat-value">{{ authors_count }}</div>авторов
     </div></div>
 </div>
+<h2 class="h4">Недавно загруженные файлы</h2>
+<ul class="list-group">
+    {% for file in latest_files %}
+        <li class="list-group-item d-flex justify-content-between">
+            <span>
+                <a href="{% url 'files:detail' file.id %}">{{ file.name }}</a>
+                — {{ file.research.title }}
+            </span>
+            <span class="text-muted">{{ file.size_kb|kbsize }}, {{ file.uploaded_at|date:"d.m.Y" }}</span>
+        </li>
+    {% empty %}
+        <li class="list-group-item text-muted">Файлов пока нет.</li>
+    {% endfor %}
+</ul>
 {% endblock %}

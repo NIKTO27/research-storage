@@ -1,18 +1,20 @@
 {% load static %}
-{% with url_name=request.resolver_match.view_name %}
+{% with url_name=request.resolver_match.view_name app=request.resolver_match.namespace %}
 <header class="site-header">
-    <nav class="navbar navbar-expand-md navbar-dark container">
+    <nav class="navbar navbar-expand-lg navbar-dark container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'homepage:index' %}">
             <img src="{% static 'img/logo.svg' %}" alt="Логотип" width="32" height="32">
             Хранилище исследований
         </a>
         <div class="navbar-nav flex-wrap">
-            <a class="nav-link {% if url_name == 'homepage:index' %}active{% endif %}"
-               href="{% url 'homepage:index' %}">Главная</a>
             <a class="nav-link {% if url_name == 'researches:list' or url_name == 'researches:detail' %}active{% endif %}"
                href="{% url 'researches:list' %}">Исследования</a>
             <a class="nav-link {% if url_name == 'files:list' or url_name == 'files:detail' %}active{% endif %}"
                href="{% url 'files:list' %}">Файлы</a>
+            <a class="nav-link {% if app == 'authors' %}active{% endif %}"
+               href="{% url 'authors:list' %}">Авторы</a>
+            <a class="nav-link {% if app == 'categories' %}active{% endif %}"
+               href="{% url 'categories:list' %}">Категории</a>
             <a class="nav-link {% if url_name == 'files:search' %}active{% endif %}"
                href="{% url 'files:search' %}">Поиск файлов</a>
             <a class="nav-link {% if url_name == 'researches:statistics' %}active{% endif %}"

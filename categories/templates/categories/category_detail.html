@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block content %}
+<h1>{{ category.name }}</h1>
+<p class="lead">{{ category.description }}</p>
+<ul class="list-group mb-3">
+    {% for research in researches %}
+        <li class="list-group-item">
+            <a href="{% url 'researches:detail' research.id %}">{{ research.title }}</a>
+            — {{ research.author.name }}, {{ research.research_date|date:"d.m.Y" }}
+        </li>
+    {% empty %}
+        <li class="list-group-item text-muted">В категории пока нет исследований.</li>
+    {% endfor %}
+</ul>
+<a href="{% url 'categories:list' %}" class="btn btn-outline-secondary">← к категориям</a>
+{% endblock %}

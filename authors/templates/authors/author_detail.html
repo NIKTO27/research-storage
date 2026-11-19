@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ author.name }}{% endblock %}
+{% block content %}
+<h1>{{ author.name }}</h1>
+<p class="text-muted">{{ author.email }} · {{ author.organization|default:"организация не указана" }}</p>
+<p>Общий объём файлов автора: <strong>{{ total_bytes|filesizeformat }}</strong></p>
+<h2 class="h5">Исследования</h2>
+<ul class="list-group mb-3">
+    {% for research in author.researches.all %}
+        <li class="list-group-item">
+            <a href="{% url 'researches:detail' research.id %}">{{ research.title }}</a>
+            — {{ research.category.name }}, {{ research.research_date|date:"d.m.Y" }}
+            <span class="badge bg-secondary">{{ research.files_count }} файл(ов)</span>
+        </li>
+    {% empty %}
+        <li class="list-group-item text-muted">Исследований нет.</li>
+    {% endfor %}
+</ul>
+<a href="{% url 'authors:list' %}" class="btn btn-outline-secondary">← к авторам</a>
+{% endblock %}

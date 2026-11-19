@@ -77,7 +77,8 @@ Django-проект `research_service` добавлен в корень репо
 | Список файлов | /files/ | files |
 | Файл | /files/<id>/ | files |
 
-Запуск: `python manage.py runserver`, затем http://127.0.0.1:8000/.
+Запуск: `python manage.py migrate`, `python manage.py transfer_pr7_data`,
+`python manage.py runserver`, затем http://127.0.0.1:8000/.
 Собственная страница 404 видна при `DJANGO_DEBUG=0`.
 
 ## Шаблоны Django (ПР6)
@@ -103,6 +104,40 @@ Django-проект `research_service` добавлен в корень репо
 
 Новые страницы: `/files/search/?ext=csv&min_kb=0&max_kb=20000` (поиск файлов по формату
 и размеру) и `/researches/statistics/` (статистика хранилища).
+
+## Django ORM (ПР9)
+Модели: `categories.Category`, `authors.Author` (новые приложения),
+`researches.Research` (ForeignKey на Category и Author, `PROTECT`) и
+`files.ResearchFile` (ForeignKey на Research, `CASCADE`, `related_name="files"`).
+Данные базы ПР7 переносятся командой `python manage.py transfer_pr7_data`;
+`python -m db.inspect_source_db` проверяет исходную базу перед переносом.
+
+Использованные ORM-выражения:
+1. `count()` — счётчики на главной;
+2. `get_object_or_404()` — исследование, файл, автор, категория по id;
+3. `filter(category_id=...)`, `filter(author_id=...)` — фильтр по одному условию;
+4. `filter(research_date__gte=...)`, `filter(research_date__lte=...)` — несколько условий;
+5. `filter(research__category_id=...)` — фильтр по полю связанной модели;
+6. `filter(size_kb__range=(...))`, `size_kb__gte` — диапазон размера;
+7. `exclude(pk=...)`, `exclude(pk__in=подзапрос)` — исключение записей;
+8. `Lower()` + `Q | Q` — поиск по нескольким полям без учёта регистра;
+9. `order_by()` — сортировка по выбору пользователя;
+10. `select_related()` — исследования с категорией и автором, файлы с исследованием;
+11. `prefetch_related(Prefetch(...))` — исследования автора;
+12. `only("id", "name")` — сокращённый набор полей;
+13. `values_list("extension", flat=True).distinct()` — список форматов;
+14. `aggregate(Count, Sum, Max)` — общая статистика;
+15. `annotate(Count("files", filter=Q(...)), Sum(...))` — файлы исследования;
+16. `values("extension").annotate(Count, Sum, Avg)` — группировка по форматам;
+17. `annotate().filter(researches_count__gt=2)` — аналог HAVING;
+18. `Count(..., distinct=True)` — исследования по категориям без дублей;
+19. `update_or_create()`, `get_or_create()` — перенос данных;
+20. `Paginator.get_page()` — постраничный вывод с сохранением параметров (`{% querystring %}`).
+
+Новые страницы: `/authors/`, `/categories/`. Собственный фильтр шаблонов
+`kbsize` (`homepage/templatetags/storage_tags.py`) выводит размер из КБ.
+Поиск по кириллице без учёта регистра: функция SQLite `LOWER` подменяется
+Python-функцией при подключении (`homepage/apps.py`).
 
 ## План развития
 На следующих этапах планируется:

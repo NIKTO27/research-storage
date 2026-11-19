@@ -1,19 +1,22 @@
+from django.db.models import Sum
 from django.shortcuts import render
 
-from db.database import fetch_one
+from authors.models import Author
+from files.models import ResearchFile
+from researches.models import Research
 
 
 def index(request):
-    context = fetch_one(
-        """
-        SELECT
-            (SELECT COUNT(*) FROM researches) AS researches_count,
-            (SELECT COUNT(*) FROM files WHERE is_deleted = 0) AS files_count,
-            (SELECT COALESCE(SUM(size_kb), 0) * 1024 FROM files
-             WHERE is_deleted = 0) AS total_size_bytes,
-            (SELECT COUNT(*) FROM authors) AS authors_count
-        """
-    )
+    active_files = ResearchFile.objects.filter(is_deleted=False)
+    total_kb = active_files.aggregate(total=Sum("size_kb", default=0))
+    context = {
+        "researches_count": Research.objects.count(),
+        "files_count": active_files.count(),
+        "total_size_bytes": total_kb["total"] * 1024,
+        "authors_count": Author.objects.count(),
+        "latest_files": active_files.select_related("research")
+        .order_by("-uploaded_at")[:5],
+    }
     return render(request, "homepage/index.html", context)
 
 

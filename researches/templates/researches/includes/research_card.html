@@ -1,11 +1,12 @@
+{% load storage_tags %}
 <article class="research-card h-100">
-    <span class="badge category-badge">{{ research.category_name|upper }}</span>
+    <a href="{% url 'categories:detail' research.category.id %}" class="badge category-badge text-decoration-none">{{ research.category.name|upper }}</a>
     <h2 class="h5 mt-2">{{ research.title|truncatechars:70 }}</h2>
-    <p class="text-muted small mb-1">{{ research.author_name }} · {{ research.research_date|date:"d.m.Y" }}</p>
+    <p class="text-muted small mb-1">{{ research.author.name }} · {{ research.research_date|date:"d.m.Y" }}</p>
     <p class="mb-2">{{ research.description|default:"Без описания"|truncatewords:12 }}</p>
     <p class="small mb-2">
         Файлов: {{ research.files_count|default:0 }}
-        {% if research.files_count %}({{ research.files_size_bytes|filesizeformat }}){% endif %}
+        {% if research.files_count %}({{ research.files_size|kbsize }}){% endif %}
     </p>
     <a href="{% url 'researches:detail' research.id %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
 </article>

@@ -1,129 +1,124 @@
-from django.shortcuts import render
+from django.db.models import Avg, Count, Max, Q, Sum
+from django.shortcuts import get_object_or_404, render
 
-from db.database import fetch_all, fetch_one
+from authors.models import Author
+from categories.models import Category
+from files.models import ResearchFile
+from homepage.utils import paginate, parse_date, parse_int, text_search
 
-RESEARCH_SELECT = """
-    SELECT researches.id, researches.title, researches.research_date,
-           researches.description,
-           categories.name AS category_name,
-           authors.name AS author_name, authors.email AS author_email,
-           COUNT(files.id) AS files_count,
-           COALESCE(SUM(files.size_kb), 0) * 1024 AS files_size_bytes
-    FROM researches
-    JOIN categories ON categories.id = researches.category_id
-    JOIN authors ON authors.id = researches.author_id
-    LEFT JOIN files ON files.research_id = researches.id
-                   AND files.is_deleted = 0
-"""
-GROUP_BY = " GROUP BY researches.id "
+from .models import Research
+
+SORT_OPTIONS = {
+    "new": ("-research_date", "Сначала новые"),
+    "old": ("research_date", "Сначала старые"),
+    "title": ("title", "По названию"),
+    "files": ("-files_count", "По количеству файлов"),
+    "size": ("-files_size", "По объёму файлов"),
+}
+ACTIVE_FILES = Q(files__is_deleted=False)
+
+
+def with_file_stats(queryset):
+    """Добавить к исследованиям число и объём действующих файлов."""
+    return queryset.annotate(
+        files_count=Count("files", filter=ACTIVE_FILES),
+        files_size=Sum("files__size_kb", filter=ACTIVE_FILES, default=0),
+    )
 
 
 def research_list(request):
-    researches = fetch_all(
-        RESEARCH_SELECT + GROUP_BY + "ORDER BY researches.research_date DESC"
+    """Исследования: поиск, фильтры, сортировка, пагинация."""
+    researches = with_file_stats(
+        Research.objects.select_related("category", "author")
     )
-    return render(
-        request, "researches/research_list.html", {"researches": researches}
+    researches = text_search(
+        researches, request.GET.get("q"), "title", "description"
     )
+    category_id = parse_int(request.GET.get("category"))
+    if category_id:
+        researches = researches.filter(category_id=category_id)
+    author_id = parse_int(request.GET.get("author"))
+    if author_id:
+        researches = researches.filter(author_id=author_id)
+    date_from = parse_date(request.GET.get("date_from"))
+    date_to = parse_date(request.GET.get("date_to"))
+    if date_from:
+        researches = researches.filter(research_date__gte=date_from)
+    if date_to:
+        researches = researches.filter(research_date__lte=date_to)
+    has_files = request.GET.get("has_files")
+    if has_files == "yes":
+        researches = researches.filter(files_count__gt=0)
+    elif has_files == "no":
+        researches = researches.filter(files_count=0)
+
+    sort = request.GET.get("sort", "new")
+    if sort not in SORT_OPTIONS:
+        sort = "new"
+    researches = researches.order_by(SORT_OPTIONS[sort][0], "title")
+
+    context = {
+        "page_obj": paginate(request, researches, 6),
+        "categories": Category.objects.only("id", "name"),
+        "authors": Author.objects.only("id", "name"),
+        "sort_options": {k: v[1] for k, v in SORT_OPTIONS.items()},
+        "filters": request.GET,
+    }
+    return render(request, "researches/research_list.html", context)
 
 
 def research_detail(request, research_id):
-    research = fetch_one(
-        RESEARCH_SELECT + " WHERE researches.id = ?" + GROUP_BY,
-        [research_id],
+    research = get_object_or_404(
+        with_file_stats(
+            Research.objects.select_related("category", "author")
+        ),
+        pk=research_id,
     )
-    if research is None:
-        return render(request, "researches/not_found.html", status=404)
-    files = fetch_all(
-        """
-        SELECT id, name, extension, size_kb * 1024 AS size_bytes,
-               uploaded_at, is_deleted
-        FROM files
-        WHERE research_id = ?
-        ORDER BY uploaded_at
-        """,
-        [research_id],
-    )
-    return render(
-        request,
-        "researches/research_detail.html",
-        {
-            "research": research,
-            "files": files,
-            "total_size_bytes": research["files_size_bytes"],
-        },
-    )
+    context = {
+        "research": research,
+        "files": research.files.order_by("is_deleted", "name"),
+        "same_category": Research.objects.filter(
+            category=research.category
+        ).exclude(pk=research.pk)[:5],
+    }
+    return render(request, "researches/research_detail.html", context)
 
 
 def statistics(request):
-    """Статистика хранилища: агрегатные функции и группировка."""
+    """Статистика хранилища средствами ORM."""
+    active_files = ResearchFile.objects.filter(is_deleted=False)
     context = {
-        "totals": fetch_one(
-            """
-            SELECT COUNT(*) AS files_total,
-                   COALESCE(SUM(CASE WHEN is_deleted = 0
-                                THEN 1 ELSE 0 END), 0) AS files_active,
-                   COALESCE(SUM(CASE WHEN is_deleted = 0
-                                THEN size_kb ELSE 0 END), 0) * 1024
-                       AS size_bytes,
-                   COALESCE(MAX(size_kb), 0) * 1024 AS largest_bytes
-            FROM files
-            """
+        "totals": ResearchFile.objects.aggregate(
+            files_total=Count("id"),
+            files_active=Count("id", filter=Q(is_deleted=False)),
+            total_kb=Sum("size_kb", filter=Q(is_deleted=False), default=0),
+            largest_kb=Max("size_kb", default=0),
         ),
-        "by_category": fetch_all(
-            """
-            SELECT categories.name AS category_name,
-                   COUNT(DISTINCT researches.id) AS researches_count,
-                   COUNT(files.id) AS files_count,
-                   COALESCE(SUM(files.size_kb), 0) * 1024 AS size_bytes
-            FROM categories
-            LEFT JOIN researches ON researches.category_id = categories.id
-            LEFT JOIN files ON files.research_id = researches.id
-                           AND files.is_deleted = 0
-            GROUP BY categories.id, categories.name
-            ORDER BY researches_count DESC, categories.name
-            """
-        ),
-        "by_author": fetch_all(
-            """
-            SELECT authors.name AS author_name,
-                   COUNT(researches.id) AS researches_count
-            FROM authors
-            LEFT JOIN researches ON researches.author_id = authors.id
-            GROUP BY authors.id, authors.name
-            ORDER BY researches_count DESC, authors.name
-            """
-        ),
-        "productive": fetch_all(
-            """
-            SELECT authors.name AS author_name,
-                   COUNT(researches.id) AS researches_count
-            FROM authors
-            JOIN researches ON researches.author_id = authors.id
-            GROUP BY authors.id, authors.name
-            HAVING COUNT(researches.id) > ?
-            """,
-            [2],
-        ),
-        "by_extension": fetch_all(
-            """
-            SELECT extension, COUNT(*) AS files_count,
-                   SUM(size_kb) * 1024 AS size_bytes,
-                   ROUND(AVG(size_kb), 1) AS avg_kb
-            FROM files
-            WHERE is_deleted = 0
-            GROUP BY extension
-            ORDER BY files_count DESC, extension
-            """
-        ),
-        "without_files": fetch_all(
-            """
-            SELECT id, title FROM researches
-            WHERE id NOT IN (
-                SELECT research_id FROM files WHERE is_deleted = 0
-            )
-            ORDER BY title
-            """
-        ),
+        "by_category": Category.objects.annotate(
+            researches_count=Count("researches", distinct=True),
+            files_count=Count(
+                "researches__files",
+                filter=Q(researches__files__is_deleted=False),
+            ),
+            total_kb=Sum(
+                "researches__files__size_kb",
+                filter=Q(researches__files__is_deleted=False),
+                default=0,
+            ),
+        ).order_by("-researches_count", "name"),
+        "by_author": Author.objects.annotate(
+            researches_count=Count("researches"),
+        ).order_by("-researches_count", "name"),
+        "productive": Author.objects.annotate(
+            researches_count=Count("researches"),
+        ).filter(researches_count__gt=2),
+        "by_extension": active_files.values("extension").annotate(
+            files_count=Count("id"),
+            total_kb=Sum("size_kb"),
+            avg_kb=Avg("size_kb"),
+        ).order_by("-files_count", "extension"),
+        "without_files": Research.objects.exclude(
+            pk__in=active_files.values("research_id")
+        ).only("id", "title"),
     }
     return render(request, "researches/statistics.html", context)

@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     'homepage',
     'researches',
     'files',
+    'categories',
+    'authors',
 ]
 
 MIDDLEWARE = [

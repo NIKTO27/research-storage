@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Авторы{% endblock %}
+{% block content %}
+<h1>Авторы исследований</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ query }}" placeholder="Имя, e-mail или организация"></div>
+    <div class="col-auto"><button class="btn btn-primary">Найти</button></div>
+</form>
+<table class="table bg-white">
+    <thead><tr><th>Автор</th><th>Организация</th><th>Исследований</th><th>Файлов</th></tr></thead>
+    {% for author in authors %}
+        <tr>
+            <td><a href="{% url 'authors:detail' author.id %}">{{ author.name }}</a><br>
+                <span class="small text-muted">{{ author.email }}</span></td>
+            <td>{{ author.organization|default:"—" }}</td>
+            <td>{{ author.researches_count }}</td>
+            <td>{{ author.files_count }}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="4" class="text-muted">Авторы не найдены.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}
