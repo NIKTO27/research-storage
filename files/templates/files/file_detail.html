@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load storage_tags %}
-{% block title %}{{ file.name }}{% endblock %}
 {% block content %}
 <h1>{{ file.name }} {% include "files/includes/file_status.html" %}</h1>
 <ul class="list-group mb-3">

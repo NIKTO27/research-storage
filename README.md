@@ -4,8 +4,9 @@
 исследований: описаний исследований, их авторов и категорий, а также файлов
 с данными (таблицы измерений, отчёты, архивы, скрипты обработки).
 Учебный сквозной проект по дисциплине «Бэкенд-разработка»: каждая практическая
-работа (ПР1–ПР11) развивает одно и то же приложение — от консольного скрипта
-до Django-сайта с базой данных, админ-зоной, формами и загрузкой файлов.
+работа (ПР1–ПР13) развивает одно и то же приложение — от консольного скрипта
+до Django-сайта с базой данных, админ-зоной, формами, загрузкой файлов
+и классовыми представлениями (CBV).
 
 ---
 
@@ -196,6 +197,28 @@ python manage.py runserver
 | Категории | `/categories/`, `/categories/<id>/` |
 | Админ-зона | `/admin/` |
 
+Все страницы, кроме смены статуса файла и страницы 404, реализованы
+классовыми представлениями (ПР13):
+
+| Класс | Базовый класс Django | Страница |
+|---|---|---|
+| `HomePageView` | `TemplateView` | главная |
+| `ResearchListView` | `DataMixin, ListView` | исследования: фильтры в `get_queryset()`, форма и общее число в `get_context_data()` |
+| `ResearchDetailView` | `DataMixin, DetailView` | карточка исследования (по slug) |
+| `ResearchCreateView` / `ResearchUpdateView` | `DataMixin, SuccessMessageMixin, CreateView / UpdateView` | создание и редактирование с прежней `ResearchForm` |
+| `StatisticsView` | `DataMixin, TemplateView` | статистика |
+| `FileListView`, `FileDetailView` | `DataMixin, ListView / DetailView` | файлы (8 на странице) |
+| `FileSearchView` | `DataMixin, TemplateView` | поиск файлов |
+| `FileUploadView` | `DataMixin, CreateView` | загрузка файла (`get_form_kwargs()` передаёт исследование в форму) |
+| `AuthorListView`, `AuthorDetailView`, `CategoryListView`, `CategoryDetailView` | `DataMixin, ListView / DetailView` | авторы и категории (10 на странице) |
+| `file_change_status` | функция с `@require_POST` | смена статуса файла (только POST + CSRF) |
+
+Примесь `DataMixin` (`research_service/utils.py`) задаёт заголовок страницы
+(`title_page` → переменная `title` → вкладка «… – Хранилище исследований»),
+число записей на странице (`paginate_by = 6`) и метод `get_mixin_context()`
+для динамических заголовков и дополнительных данных. Пагинация сохраняет
+параметры фильтрации через `{% querystring %}`; несуществующая страница → 404.
+
 ---
 
 ## Структура проекта
@@ -213,7 +236,7 @@ research_storage/
 ├── storage.py              — JSON <-> объекты (ПР2–ПР3)
 ├── utils.py                — безопасный ввод (ПР2)
 ├── models/                 — классы Category, Author, Research, ResearchFile (ПР3)
-├── tests/                  — тесты консольной версии
+├── tests/                  — тесты консольной версии и CBV (ПР13)
 │
 ├── data/
 │   ├── categories.json, authors.json, researches.json, files.json — исходные данные
@@ -221,7 +244,8 @@ research_storage/
 ├── sql/schema.sql, sql/queries.sql   — схема и 13 SQL-запросов (ПР7)
 ├── db/                     — подключение, импорт JSON, инспекция базы (ПР7, ПР9)
 │
-├── research_service/       — конфигурация Django (settings, urls)
+├── research_service/       — конфигурация Django (settings, urls),
+│                             utils.py — примесь DataMixin (ПР13)
 ├── homepage/               — главная, 404, контекстный процессор, фильтр kbsize,
 │                             команда transfer_pr7_data, общие утилиты
 ├── researches/             — исследования: модель, формы, админка, статистика
@@ -272,7 +296,7 @@ research_storage/
 ## Тесты и проверка кода
 
 ```powershell
-pytest -v     # 51 тест: консольная версия + Django (модели, страницы, формы, загрузка, админка)
+pytest -v     # 67 тестов: консольная версия + Django (модели, страницы, формы, загрузка, админка, CBV)
 flake8        # проверка PEP 8 (замечаний быть не должно)
 python manage.py check
 ```
@@ -283,6 +307,7 @@ python manage.py check
 | `researches/tests.py` | slug, статистика файлов, поиск по-русски, 404, формы исследования |
 | `files/tests.py` | GeneratedField, статусы, менеджер, загрузка файлов, POST/CSRF |
 | `homepage/tests.py` | страницы админки, контекстный процессор |
+| `tests/test_views_cbv.py` | классы представлений, пагинация с фильтрами, заголовки из `DataMixin`, `UpdateView` с instance |
 
 ---
 
@@ -302,6 +327,7 @@ python manage.py check
 | ПР9 | Django ORM | модели и миграции, приложения `authors`, `categories`; перенос данных из базы ПР7; фильтры, поиск, сортировка, пагинация, агрегаты (20 ORM-выражений) |
 | ПР10 | Админ-зона, расширенный ORM | Django Admin, статусы `TextChoices` с миграцией данных, менеджеры/QuerySet, `GeneratedField`, slug + `get_absolute_url()`, контекстный процессор, Debug Toolbar, pytest-django |
 | ПР11 | Формы | форма фильтрации, `ModelForm` исследования с проверками, загрузка файлов, смена статуса POST + CSRF, сообщения |
+| ПР13 | Классовые представления | `TemplateView`, `ListView`, `DetailView`, `CreateView`, `UpdateView`, пагинация с сохранением фильтров, `get_queryset()` / `get_context_data()` / `form_valid()`, примесь `DataMixin` |
 
 ### ORM-выражения (ПР9–ПР10)
 

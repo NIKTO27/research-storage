@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load storage_tags %}
-{% block title %}{{ author.name }}{% endblock %}
 {% block content %}
 <h1>{{ author.name }}</h1>
 <p class="text-muted">{{ author.email }} · {{ author.organization|default:"организация не указана" }}</p>

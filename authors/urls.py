@@ -5,6 +5,8 @@ from . import views
 app_name = "authors"
 
 urlpatterns = [
-    path("", views.author_list, name="list"),
-    path("<int:author_id>/", views.author_detail, name="detail"),
+    path("", views.AuthorListView.as_view(), name="list"),
+    path(
+        "<int:author_id>/", views.AuthorDetailView.as_view(), name="detail"
+    ),
 ]

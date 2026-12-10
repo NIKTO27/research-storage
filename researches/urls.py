@@ -1,16 +1,18 @@
 from django.urls import path
 
-from files.views import file_upload
+from files.views import FileUploadView
 
 from . import views
 
 app_name = "researches"
 
 urlpatterns = [
-    path("", views.research_list, name="list"),
-    path("new/", views.research_create, name="create"),
-    path("statistics/", views.statistics, name="statistics"),
-    path("<slug:slug>/", views.research_detail, name="detail"),
-    path("<slug:slug>/edit/", views.research_update, name="update"),
-    path("<slug:slug>/upload/", file_upload, name="upload"),
+    path("", views.ResearchListView.as_view(), name="list"),
+    path("new/", views.ResearchCreateView.as_view(), name="create"),
+    path("statistics/", views.StatisticsView.as_view(), name="statistics"),
+    path("<slug:slug>/", views.ResearchDetailView.as_view(), name="detail"),
+    path(
+        "<slug:slug>/edit/", views.ResearchUpdateView.as_view(), name="update"
+    ),
+    path("<slug:slug>/upload/", FileUploadView.as_view(), name="upload"),
 ]

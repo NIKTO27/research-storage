@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block title %}Авторы{% endblock %}
 {% block content %}
 <h1>Авторы исследований</h1>
 <form method="get" class="row g-2 mb-3">
@@ -20,4 +19,5 @@
         <tr><td colspan="4" class="text-muted">Авторы не найдены.</td></tr>
     {% endfor %}
 </table>
+{% include "includes/pagination.html" %}
 {% endblock %}

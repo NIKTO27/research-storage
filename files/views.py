@@ -1,9 +1,11 @@
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
 from categories.models import Category
-from homepage.utils import paginate, parse_int, text_search
+from homepage.utils import parse_int, text_search
+from research_service.utils import DataMixin
 from researches.models import Research
 
 from .forms import FileStatusForm, FileUploadForm
@@ -23,81 +25,117 @@ def extensions():
     ).distinct()
 
 
-def file_list(request):
+class FileListView(DataMixin, ListView):
     """Файлы: поиск, фильтры, сортировка, пагинация."""
-    files = ResearchFile.objects.with_related()
-    files = text_search(
-        files, request.GET.get("q"), "name", "research__title"
-    )
-    extension = request.GET.get("ext", "")
-    if extension:
-        files = files.of_type(extension)
-    status = request.GET.get("status", ResearchFile.Status.ACTIVE)
-    if status in ResearchFile.Status.values:
-        files = files.filter(status=status)
-    category_id = parse_int(request.GET.get("category"))
-    if category_id:
-        files = files.filter(research__category_id=category_id)
-    if request.GET.get("large") == "1":
-        files = files.filter(is_large=True)
 
-    sort = request.GET.get("sort", "new")
-    if sort not in SORT_OPTIONS:
-        sort = "new"
-    files = files.order_by(SORT_OPTIONS[sort][0], "name")
+    template_name = "files/file_list.html"
+    context_object_name = "files"
+    title_page = "Файлы результатов"
+    paginate_by = 8
 
-    context = {
-        "page_obj": paginate(request, files, 8),
-        "extensions": extensions(),
-        "categories": Category.objects.only("id", "name"),
-        "statuses": ResearchFile.Status.choices,
-        "sort_options": {k: v[1] for k, v in SORT_OPTIONS.items()},
-        "filters": request.GET,
-        "status": status,
-    }
-    return render(request, "files/file_list.html", context)
+    def get_queryset(self):
+        params = self.request.GET
+        files = ResearchFile.objects.with_related()
+        files = text_search(files, params.get("q"), "name", "research__title")
+        extension = params.get("ext", "")
+        if extension:
+            files = files.of_type(extension)
+        self.status = params.get("status", ResearchFile.Status.ACTIVE)
+        if self.status in ResearchFile.Status.values:
+            files = files.filter(status=self.status)
+        category_id = parse_int(params.get("category"))
+        if category_id:
+            files = files.filter(research__category_id=category_id)
+        if params.get("large") == "1":
+            files = files.filter(is_large=True)
+        sort = params.get("sort", "new")
+        if sort not in SORT_OPTIONS:
+            sort = "new"
+        return files.order_by(SORT_OPTIONS[sort][0], "name")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            extensions=extensions(),
+            categories=Category.objects.only("id", "name"),
+            statuses=ResearchFile.Status.choices,
+            sort_options={k: v[1] for k, v in SORT_OPTIONS.items()},
+            filters=self.request.GET,
+            status=self.status,
+        )
 
 
-def file_detail(request, file_id):
-    file = get_object_or_404(ResearchFile.objects.with_related(), pk=file_id)
-    return render(request, "files/file_detail.html", {"file": file})
+class FileDetailView(DataMixin, DetailView):
+    """Карточка файла; номер берётся из параметра URL file_id."""
+
+    template_name = "files/file_detail.html"
+    context_object_name = "file"
+    pk_url_kwarg = "file_id"
+
+    def get_queryset(self):
+        return ResearchFile.objects.with_related()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, title=self.object.name)
 
 
-def file_search(request):
+class FileSearchView(DataMixin, TemplateView):
     """Поиск доступных файлов по формату и диапазону размера."""
-    extension = request.GET.get("ext", "")
-    min_kb = parse_int(request.GET.get("min_kb")) or 0
-    max_kb = parse_int(request.GET.get("max_kb")) or MAX_FILE_SIZE_KB
-    files = ResearchFile.objects.none()
-    if extension:
-        files = ResearchFile.objects.with_related().active().of_type(
-            extension
-        ).filter(size_kb__range=(min_kb, max_kb)).order_by("-size_kb")
-    context = {
-        "extensions": extensions(),
-        "extension": extension,
-        "min_kb": min_kb,
-        "max_kb": max_kb,
-        "files": files,
-    }
-    return render(request, "files/file_search.html", context)
+
+    template_name = "files/file_search.html"
+    title_page = "Поиск файлов"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        extension = params.get("ext", "")
+        min_kb = parse_int(params.get("min_kb")) or 0
+        max_kb = parse_int(params.get("max_kb")) or MAX_FILE_SIZE_KB
+        files = ResearchFile.objects.none()
+        if extension:
+            files = ResearchFile.objects.with_related().active().of_type(
+                extension
+            ).filter(size_kb__range=(min_kb, max_kb)).order_by("-size_kb")
+        return self.get_mixin_context(
+            context,
+            extensions=extensions(),
+            extension=extension,
+            min_kb=min_kb,
+            max_kb=max_kb,
+            files=files,
+        )
 
 
-def file_upload(request, slug):
+class FileUploadView(DataMixin, CreateView):
     """Загрузка файла результата к исследованию (multipart-форма)."""
-    research = get_object_or_404(Research, slug=slug)
-    form = FileUploadForm(
-        request.POST or None, request.FILES or None, research=research
-    )
-    if form.is_valid():
-        file = form.save()
-        messages.success(request, f"Файл «{file.name}» загружен.")
-        return redirect(research)
-    return render(
-        request,
-        "files/file_upload.html",
-        {"form": form, "research": research},
-    )
+
+    form_class = FileUploadForm
+    template_name = "files/file_upload.html"
+    title_page = "Загрузка файла"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.research = get_object_or_404(Research, slug=kwargs["slug"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        # Форме нужно исследование для проверки уникальности имени.
+        kwargs = super().get_form_kwargs()
+        kwargs["research"] = self.research
+        return kwargs
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Файл «{self.object.name}» загружен.")
+        return response
+
+    def get_success_url(self):
+        return self.research.get_absolute_url()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, research=self.research)
 
 
 @require_POST

@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block title %}Категории{% endblock %}
 {% block content %}
 <h1>Категории исследований</h1>
 <div class="row g-3">
@@ -17,4 +16,5 @@
         <p>Категорий нет.</p>
     {% endfor %}
 </div>
+{% include "includes/pagination.html" %}
 {% endblock %}

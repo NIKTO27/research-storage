@@ -1,11 +1,14 @@
+from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Avg, Count, Max, Q, Sum
-from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.views.generic import (
+    CreateView, DetailView, ListView, TemplateView, UpdateView,
+)
 
 from authors.models import Author
 from categories.models import Category
 from files.models import ResearchFile
-from homepage.utils import paginate, text_search
+from homepage.utils import text_search
+from research_service.utils import DataMixin
 
 from .forms import ResearchFilterForm, ResearchForm
 from .models import Research
@@ -39,99 +42,129 @@ def filter_researches(researches, data):
     )
 
 
-def research_list(request):
+class ResearchListView(DataMixin, ListView):
     """Исследования: форма фильтрации, сортировка, пагинация."""
-    form = ResearchFilterForm(request.GET or None)
-    researches = Research.objects.with_related().with_file_stats().order_by(
-        "-research_date", "title"
-    )
-    if form.is_valid():
-        researches = filter_researches(researches, form.cleaned_data)
-    context = {"form": form, "page_obj": paginate(request, researches, 6)}
-    return render(request, "researches/research_list.html", context)
+
+    template_name = "researches/research_list.html"
+    context_object_name = "researches"
+    title_page = "Исследования"
+    # paginate_by = 6 задаёт примесь DataMixin.
+
+    def get_queryset(self):
+        self.form = ResearchFilterForm(self.request.GET or None)
+        researches = Research.objects.with_related().with_file_stats()
+        researches = researches.order_by("-research_date", "title")
+        if self.form.is_valid():
+            researches = filter_researches(
+                researches, self.form.cleaned_data
+            )
+        return researches
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            form=self.form,
+            researches_total=Research.objects.count(),
+        )
 
 
-def research_create(request):
-    """Новое исследование: GET — пустая форма, POST — сохранение."""
-    form = ResearchForm(request.POST or None)
-    if form.is_valid():
-        research = form.save()
-        messages.success(request, f"Исследование «{research}» создано.")
-        return redirect(research)
-    return render(
-        request, "researches/research_form.html", {"form": form}
-    )
+class ResearchDetailView(DataMixin, DetailView):
+    """Карточка исследования (поиск по slug из URL)."""
+
+    template_name = "researches/research_detail.html"
+    context_object_name = "research"
+
+    def get_queryset(self):
+        return Research.objects.with_related().with_file_stats()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        research = self.object
+        return self.get_mixin_context(
+            context,
+            title=research.title,
+            files=research.files.order_by("status", "name"),
+            same_category=Research.objects.in_category(research.category)
+            .exclude(pk=research.pk)[:5],
+        )
 
 
-def research_update(request, slug):
-    """Редактирование исследования (ModelForm с instance)."""
-    research = get_object_or_404(Research, slug=slug)
-    form = ResearchForm(request.POST or None, instance=research)
-    if form.is_valid():
-        form.save()
-        messages.success(request, "Изменения сохранены.")
-        return redirect(research)
-    return render(
-        request,
-        "researches/research_form.html",
-        {"form": form, "research": research},
-    )
+class ResearchCreateView(DataMixin, SuccessMessageMixin, CreateView):
+    """Новое исследование: GET — пустая форма, POST — проверка и сохранение.
+
+    После сохранения CreateView перенаправляет на
+    research.get_absolute_url() (success_url не задан).
+    """
+
+    form_class = ResearchForm
+    template_name = "researches/research_form.html"
+    title_page = "Новое исследование"
+    success_message = "Исследование «%(title)s» создано."
 
 
-def research_detail(request, slug):
-    research = get_object_or_404(
-        Research.objects.with_related().with_file_stats(), slug=slug
-    )
-    context = {
-        "research": research,
-        "files": research.files.order_by("status", "name"),
-        "same_category": Research.objects.in_category(research.category)
-        .exclude(pk=research.pk)[:5],
-    }
-    return render(request, "researches/research_detail.html", context)
+class ResearchUpdateView(DataMixin, SuccessMessageMixin, UpdateView):
+    """Редактирование: форма заполняется из объекта (instance=self.object)."""
+
+    model = Research
+    form_class = ResearchForm
+    template_name = "researches/research_form.html"
+    context_object_name = "research"
+    title_page = "Редактирование исследования"
+    success_message = "Изменения сохранены."
 
 
-def statistics(request):
+class StatisticsView(DataMixin, TemplateView):
     """Статистика хранилища средствами ORM."""
-    active = Q(status=ResearchFile.Status.ACTIVE)
-    category_active = Q(researches__files__status=ResearchFile.Status.ACTIVE)
-    context = {
-        "totals": ResearchFile.objects.aggregate(
-            files_total=Count("id"),
-            files_active=Count("id", filter=active),
-            files_archived=Count(
-                "id", filter=Q(status=ResearchFile.Status.ARCHIVED)
+
+    template_name = "researches/statistics.html"
+    title_page = "Статистика хранилища"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        active = Q(status=ResearchFile.Status.ACTIVE)
+        category_active = Q(
+            researches__files__status=ResearchFile.Status.ACTIVE
+        )
+        context.update({
+            "totals": ResearchFile.objects.aggregate(
+                files_total=Count("id"),
+                files_active=Count("id", filter=active),
+                files_archived=Count(
+                    "id", filter=Q(status=ResearchFile.Status.ARCHIVED)
+                ),
+                files_deleted=Count(
+                    "id", filter=Q(status=ResearchFile.Status.DELETED)
+                ),
+                total_kb=Sum("size_kb", filter=active, default=0),
+                largest_kb=Max("size_kb", default=0),
             ),
-            files_deleted=Count(
-                "id", filter=Q(status=ResearchFile.Status.DELETED)
+            "by_category": Category.objects.annotate(
+                researches_count=Count("researches", distinct=True),
+                files_count=Count(
+                    "researches__files", filter=category_active
+                ),
+                total_kb=Sum(
+                    "researches__files__size_kb",
+                    filter=category_active,
+                    default=0,
+                ),
+            ).order_by("-researches_count", "name"),
+            "by_author": Author.objects.annotate(
+                researches_count=Count("researches"),
+            ).order_by("-researches_count", "name"),
+            "productive": Author.objects.annotate(
+                researches_count=Count("researches"),
+            ).filter(researches_count__gt=2),
+            "by_extension": ResearchFile.objects.active().values("extension")
+            .annotate(
+                files_count=Count("id"),
+                total_kb=Sum("size_kb"),
+                avg_kb=Avg("size_kb"),
+                large_count=Count("id", filter=Q(is_large=True)),
+            ).order_by("-files_count", "extension"),
+            "without_files": Research.objects.without_files().only(
+                "id", "title", "slug"
             ),
-            total_kb=Sum("size_kb", filter=active, default=0),
-            largest_kb=Max("size_kb", default=0),
-        ),
-        "by_category": Category.objects.annotate(
-            researches_count=Count("researches", distinct=True),
-            files_count=Count("researches__files", filter=category_active),
-            total_kb=Sum(
-                "researches__files__size_kb",
-                filter=category_active,
-                default=0,
-            ),
-        ).order_by("-researches_count", "name"),
-        "by_author": Author.objects.annotate(
-            researches_count=Count("researches"),
-        ).order_by("-researches_count", "name"),
-        "productive": Author.objects.annotate(
-            researches_count=Count("researches"),
-        ).filter(researches_count__gt=2),
-        "by_extension": ResearchFile.objects.active().values("extension")
-        .annotate(
-            files_count=Count("id"),
-            total_kb=Sum("size_kb"),
-            avg_kb=Avg("size_kb"),
-            large_count=Count("id", filter=Q(is_large=True)),
-        ).order_by("-files_count", "extension"),
-        "without_files": Research.objects.without_files().only(
-            "id", "title", "slug"
-        ),
-    }
-    return render(request, "researches/statistics.html", context)
+        })
+        return context

@@ -1,14 +1,8 @@
 """Общие вспомогательные функции веб-части проекта."""
 from datetime import date
 
-from django.core.paginator import Paginator
 from django.db.models import Q
 from django.db.models.functions import Lower
-
-
-def paginate(request, queryset, per_page):
-    """Страница результатов; некорректный номер -> ближайшая страница."""
-    return Paginator(queryset, per_page).get_page(request.GET.get("page"))
 
 
 def text_search(queryset, query, *fields):
