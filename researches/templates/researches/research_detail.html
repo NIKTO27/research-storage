@@ -3,10 +3,12 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
     <h1>{{ research.title }}</h1>
+    {% if can_edit %}
     <div class="d-flex gap-2">
         <a href="{% url 'researches:upload' research.slug %}" class="btn btn-success">+ Загрузить файл</a>
         <a href="{% url 'researches:update' research.slug %}" class="btn btn-outline-primary">Редактировать</a>
     </div>
+    {% endif %}
 </div>
 <p class="lead">{{ research.description|default:"Описание отсутствует." }}</p>
 <ul class="list-group mb-4">

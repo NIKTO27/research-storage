@@ -10,6 +10,7 @@ urlpatterns = [
     path("files/", include("files.urls")),
     path("authors/", include("authors.urls")),
     path("categories/", include("categories.urls")),
+    path("users/", include("users.urls")),
 ]
 
 if settings.DEBUG:

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <h1 class="h3 mb-4">{{ title }}</h1>
+        <dl class="row">
+            <dt class="col-sm-4">Логин</dt><dd class="col-sm-8">{{ user.username }} <span class="text-muted small">(изменить нельзя)</span></dd>
+            <dt class="col-sm-4">Автор</dt>
+            <dd class="col-sm-8">{% if current_author %}<a href="{% url 'authors:detail' current_author.pk %}">{{ current_author.name }}</a>{% else %}профиль автора будет создан при сохранении{% endif %}</dd>
+            <dt class="col-sm-4">Группы</dt><dd class="col-sm-8">{% for group in user.groups.all %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        </dl>
+        <form method="post" novalidate class="form-card">
+            {% include "registration/includes/form_body.html" %}
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            <a href="{% url 'users:password_change' %}" class="btn btn-outline-secondary">Сменить пароль</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

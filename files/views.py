@@ -1,4 +1,6 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
@@ -108,15 +110,19 @@ class FileSearchView(DataMixin, TemplateView):
         )
 
 
-class FileUploadView(DataMixin, CreateView):
-    """Загрузка файла результата к исследованию (multipart-форма)."""
+class FileUploadView(LoginRequiredMixin, DataMixin, CreateView):
+    """Загрузка файла к своему исследованию (модератор — к любому)."""
 
     form_class = FileUploadForm
     template_name = "files/file_upload.html"
     title_page = "Загрузка файла"
 
     def dispatch(self, request, *args, **kwargs):
-        self.research = get_object_or_404(Research, slug=kwargs["slug"])
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        self.research = get_object_or_404(
+            Research.objects.editable_by(request.user), slug=kwargs["slug"]
+        )
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
@@ -138,10 +144,19 @@ class FileUploadView(DataMixin, CreateView):
         return self.get_mixin_context(context, research=self.research)
 
 
+@login_required
 @require_POST
 def file_change_status(request, file_id):
-    """Архивировать, удалить или восстановить файл (только POST + CSRF)."""
-    file = get_object_or_404(ResearchFile, pk=file_id)
+    """Архивировать, удалить или восстановить файл (только POST + CSRF).
+
+    Файлы чужих исследований (не модератору) — 404.
+    """
+    file = get_object_or_404(
+        ResearchFile.objects.filter(
+            research__in=Research.objects.editable_by(request.user)
+        ),
+        pk=file_id,
+    )
     form = FileStatusForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Некорректный статус файла.")

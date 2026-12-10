@@ -55,7 +55,6 @@ def form_data(research, **changes):
         "title": "Новое исследование почвы",
         "description": "",
         "category": research.category.pk,
-        "author": research.author.pk,
         "research_date": "2025-05-01",
     }
     data.update(changes)
@@ -78,28 +77,30 @@ def test_filter_form_invalid_author_does_not_crash(client, research):
     assert "author" in response.context["form"].errors
 
 
-def test_create_research(client, research):
-    response = client.post(reverse("researches:create"), form_data(research))
+def test_create_research(owner_client, research):
+    response = owner_client.post(
+        reverse("researches:create"), form_data(research)
+    )
     created = Research.objects.get(title="Новое исследование почвы")
     assert response.status_code == 302
     assert response.url == created.get_absolute_url()
 
 
-def test_future_date_rejected(client, research):
+def test_future_date_rejected(owner_client, research):
     from datetime import timedelta
 
     from django.utils import timezone
 
     tomorrow = timezone.localdate() + timedelta(days=1)
-    response = client.post(
+    response = owner_client.post(
         reverse("researches:create"),
         form_data(research, research_date=tomorrow.isoformat()),
     )
     assert "research_date" in response.context["form"].errors
 
 
-def test_duplicate_title_for_author_rejected(client, research):
-    response = client.post(
+def test_duplicate_title_for_author_rejected(owner_client, research):
+    response = owner_client.post(
         reverse("researches:create"),
         form_data(research, title="  РОСТ   бактерий "),
     )
@@ -108,7 +109,10 @@ def test_duplicate_title_for_author_rejected(client, research):
     )
 
 
-def test_edit_keeps_own_title(client, research):
+def test_edit_keeps_own_title(owner_client, research):
     url = reverse("researches:update", args=[research.slug])
-    response = client.post(url, form_data(research, title="Рост бактерий"))
+    response = owner_client.post(
+        url, form_data(research, title="Рост бактерий")
+    )
     assert response.status_code == 302
+    assert response.url == research.get_absolute_url()

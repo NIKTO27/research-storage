@@ -15,9 +15,14 @@ class AuthorResearchInline(admin.TabularInline):
 
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "organization", "researches_total")
+    list_display = (
+        "name", "email", "organization", "user", "researches_total",
+    )
     list_editable = ("organization",)
     search_fields = ("name", "email", "organization")
+    list_select_related = ("user",)
+    # Привязка учётной записи к автору из исходных данных.
+    autocomplete_fields = ("user",)
     ordering = ("name",)
     list_per_page = 20
     inlines = (AuthorResearchInline,)

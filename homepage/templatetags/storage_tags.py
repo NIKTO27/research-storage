@@ -12,3 +12,9 @@ def kbsize(value):
         return filesizeformat(int(value) * 1024)
     except (TypeError, ValueError):
         return "—"
+
+
+@register.filter
+def editable_by(research, user):
+    """{% if research|editable_by:user %} — владелец или модератор."""
+    return research.is_editable_by(user)

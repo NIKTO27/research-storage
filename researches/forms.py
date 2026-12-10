@@ -36,7 +36,10 @@ class BootstrapMixin:
 
 
 class ResearchFilterForm(BootstrapMixin, forms.Form):
-    """Фильтрация списка исследований (GET-параметры)."""
+    """Фильтрация списка исследований (GET-параметры).
+
+    with_author=False — для «Моих исследований»: фильтр по автору не нужен.
+    """
 
     q = forms.CharField(
         label="Поиск", required=False, max_length=100,
@@ -65,8 +68,10 @@ class ResearchFilterForm(BootstrapMixin, forms.Form):
         label="Сортировка", required=False, choices=SORT_CHOICES,
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, with_author=True, **kwargs):
         super().__init__(*args, **kwargs)
+        if not with_author:
+            del self.fields["author"]
         self.apply_bootstrap()
 
     def clean_q(self):
@@ -88,8 +93,8 @@ class ResearchForm(BootstrapMixin, forms.ModelForm):
 
     class Meta:
         model = Research
-        fields = ("title", "description", "category", "author",
-                  "research_date")
+        # author в форме нет: его назначает представление (ПР14).
+        fields = ("title", "description", "category", "research_date")
         labels = {"research_date": "Дата проведения исследования"}
         help_texts = {
             "title": "Название должно быть уникальным среди работ автора.",
@@ -101,8 +106,10 @@ class ResearchForm(BootstrapMixin, forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, author, **kwargs):
         super().__init__(*args, **kwargs)
+        # Автор нужен для проверки уникальности названия в clean().
+        self.author = author
         self.apply_bootstrap()
 
     def clean_title(self):
@@ -123,8 +130,8 @@ class ResearchForm(BootstrapMixin, forms.ModelForm):
         """У автора не может быть двух исследований с одним названием."""
         cleaned_data = super().clean()
         title = cleaned_data.get("title")
-        author = cleaned_data.get("author")
-        if title and author:
+        author = self.author
+        if title:
             # iexact в SQLite не работает с кириллицей, поэтому Lower()
             duplicates = Research.objects.annotate(
                 title_lower=Lower("title")

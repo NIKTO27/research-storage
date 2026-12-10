@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'files',
     'categories',
     'authors',
+    'users',
 ]
 
 if DEBUG:
@@ -77,6 +78,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'homepage.context_processors.storage_info',
+                'users.context_processors.navigation_context',
             ],
         },
     },
@@ -98,6 +100,9 @@ DATABASES = {
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+
+# Пользовательская модель для системы аутентификации (ПР14).
+AUTH_USER_MODEL = 'users.User'
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -145,3 +150,13 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # JSON-хранилище проекта (ПР2–ПР3)
 DATA_DIR = BASE_DIR / 'data'
+
+# Аутентификация (ПР14): куда отправлять на вход и после входа/выхода.
+LOGIN_URL = 'users:login'
+LOGIN_REDIRECT_URL = 'homepage:index'
+LOGOUT_REDIRECT_URL = 'homepage:index'
+
+# Почта: письма сохраняются файлами в sent_emails/ (реальной отправки нет).
+EMAIL_BACKEND = 'django.core.mail.backends.filebased.EmailBackend'
+EMAIL_FILE_PATH = BASE_DIR / 'sent_emails'
+DEFAULT_FROM_EMAIL = 'storage@example.com'

@@ -8,6 +8,12 @@ from authors.models import Author
 from categories.models import Category
 
 ACTIVE_FILES = Q(files__status="active")
+MODERATE_PERMISSION = "researches.moderate_research"
+
+
+def can_manage_all(user):
+    """Модератор: право изменять любые исследования и файлы."""
+    return user.is_authenticated and user.has_perm(MODERATE_PERMISSION)
 
 
 def make_slug(title, pk):
@@ -34,6 +40,16 @@ class ResearchQuerySet(models.QuerySet):
 
     def in_category(self, category):
         return self.filter(category=category)
+
+    def owned_by(self, user):
+        """Исследования автора, связанного с учётной записью user."""
+        if not user.is_authenticated:
+            return self.none()
+        return self.filter(author__user=user)
+
+    def editable_by(self, user):
+        """Что пользователь может изменять: свои или все (модератор)."""
+        return self if can_manage_all(user) else self.owned_by(user)
 
 
 class Research(models.Model):
@@ -68,9 +84,20 @@ class Research(models.Model):
         ordering = ["-research_date", "title"]
         verbose_name = "Исследование"
         verbose_name_plural = "Исследования"
+        # Пользовательское разрешение (ПР14): выдаётся группе модераторов.
+        permissions = [
+            ("moderate_research",
+             "Может изменять любые исследования и их файлы"),
+        ]
 
     def __str__(self):
         return self.title
+
+    def is_editable_by(self, user):
+        """Владелец (автор) или модератор."""
+        return can_manage_all(user) or (
+            user.is_authenticated and self.author.user_id == user.pk
+        )
 
     def save(self, *args, **kwargs):
         """После первого сохранения сформировать slug с id исследования."""

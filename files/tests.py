@@ -59,8 +59,8 @@ def upload(client, research, name, content=b"a,b\n1,2\n"):
     return client.post(url, {"file": SimpleUploadedFile(name, content)})
 
 
-def test_upload_creates_file_with_metadata(client, research, media):
-    response = upload(client, research, "results.csv", b"x" * 3000)
+def test_upload_creates_file_with_metadata(owner_client, research, media):
+    response = upload(owner_client, research, "results.csv", b"x" * 3000)
     file = ResearchFile.objects.get(name="results.csv")
     assert response.status_code == 302
     assert file.extension == "csv"
@@ -68,25 +68,25 @@ def test_upload_creates_file_with_metadata(client, research, media):
     assert file.file.name.endswith(".csv")
 
 
-def test_upload_rejects_wrong_format(client, research, media):
-    response = upload(client, research, "virus.exe")
+def test_upload_rejects_wrong_format(owner_client, research, media):
+    response = upload(owner_client, research, "virus.exe")
     assert "file" in response.context["form"].errors
 
 
-def test_upload_rejects_empty_file(client, research, media):
-    response = upload(client, research, "empty.csv", b"")
+def test_upload_rejects_empty_file(owner_client, research, media):
+    response = upload(owner_client, research, "empty.csv", b"")
     assert "file" in response.context["form"].errors
 
 
-def test_upload_rejects_duplicate_name(client, research_file, media):
-    response = upload(client, research_file.research, "measurements.csv")
+def test_upload_rejects_duplicate_name(owner_client, research_file, media):
+    response = upload(owner_client, research_file.research, "measurements.csv")
     assert "уже есть файл" in str(response.context["form"].errors)
 
 
-def test_status_change_requires_post(client, research_file):
+def test_status_change_requires_post(owner_client, research_file):
     url = reverse("files:status", args=[research_file.pk])
-    assert client.get(url).status_code == 405
-    client.post(url, {"status": "archived"})
+    assert owner_client.get(url).status_code == 405
+    owner_client.post(url, {"status": "archived"})
     research_file.refresh_from_db()
     assert research_file.status == ResearchFile.Status.ARCHIVED
 
@@ -96,10 +96,10 @@ def test_cyrillic_file_names_compared_case_insensitive(research):
     assert ResearchFile.objects.name_taken(research, "ОТЧЁТ.PDF")
 
 
-def test_restore_blocked_when_name_taken(client, research_file, media):
+def test_restore_blocked_when_name_taken(owner_client, research_file, media):
     research_file.mark_deleted()
-    upload(client, research_file.research, "Measurements.CSV")
-    client.post(
+    upload(owner_client, research_file.research, "Measurements.CSV")
+    owner_client.post(
         reverse("files:status", args=[research_file.pk]),
         {"status": "active"},
     )

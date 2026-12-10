@@ -8,6 +8,7 @@ app_name = "researches"
 
 urlpatterns = [
     path("", views.ResearchListView.as_view(), name="list"),
+    path("mine/", views.MyResearchListView.as_view(), name="mine"),
     path("new/", views.ResearchCreateView.as_view(), name="create"),
     path("statistics/", views.StatisticsView.as_view(), name="statistics"),
     path("<slug:slug>/", views.ResearchDetailView.as_view(), name="detail"),

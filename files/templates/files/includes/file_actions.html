@@ -1,7 +1,9 @@
+{% load storage_tags %}
 <div class="d-inline-flex gap-1 flex-wrap">
     {% if file.file %}
         <a href="{{ file.file.url }}" class="btn btn-sm btn-outline-success" download>Скачать</a>
     {% endif %}
+    {% if file.research|editable_by:user %}
     {% for value, label in file.Status.choices %}
         {% if value != file.status %}
             <form method="post" action="{% url 'files:status' file.id %}"
@@ -15,4 +17,5 @@
             </form>
         {% endif %}
     {% endfor %}
+    {% endif %}
 </div>

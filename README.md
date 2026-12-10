@@ -4,9 +4,9 @@
 исследований: описаний исследований, их авторов и категорий, а также файлов
 с данными (таблицы измерений, отчёты, архивы, скрипты обработки).
 Учебный сквозной проект по дисциплине «Бэкенд-разработка»: каждая практическая
-работа (ПР1–ПР13) развивает одно и то же приложение — от консольного скрипта
+работа (ПР1–ПР14) развивает одно и то же приложение — от консольного скрипта
 до Django-сайта с базой данных, админ-зоной, формами, загрузкой файлов
-и классовыми представлениями (CBV).
+классовыми представлениями (CBV) и учётными записями пользователей.
 
 ---
 
@@ -97,7 +97,12 @@ Category 1 ──< Research >── 1 Author
 - файлы: фильтры по формату, категории, статусу, размеру; сортировка; пагинация;
 - поиск файлов по формату и диапазону размера;
 - авторы и категории с их исследованиями;
-- статистика хранилища.
+- статистика хранилища;
+- учётные записи (ПР14): регистрация (с профилем автора), вход и выход,
+  профиль, смена и восстановление пароля по e-mail;
+- «Мои исследования»; создавать исследования может только вошедший
+  пользователь, изменять исследование и его файлы — только его автор
+  или модератор (группа «Модераторы исследований»).
 
 **Админ-зона** (`/admin/`)
 
@@ -195,7 +200,49 @@ python manage.py runserver
 | Поиск файлов по формату | `/files/search/?ext=csv&min_kb=0&max_kb=20000` |
 | Авторы | `/authors/`, `/authors/<id>/` |
 | Категории | `/categories/`, `/categories/<id>/` |
+| Мои исследования | `/researches/mine/` |
+| Вход / выход (POST) | `/users/login/`, `/users/logout/` |
+| Регистрация | `/users/register/`, `/users/register/done/` |
+| Профиль | `/users/profile/` |
+| Смена пароля | `/users/password-change/` |
+| Восстановление пароля | `/users/password-reset/` → письмо → `/users/reset/<uid>/<token>/` |
 | Админ-зона | `/admin/` |
+
+### Пользователи и права (ПР14)
+
+- Модель `users.User(AbstractUser)` с полем `name`, `AUTH_USER_MODEL = 'users.User'`.
+  Модель использует прежнюю таблицу `auth_user` (`db_table`), поэтому база
+  и созданный ранее суперпользователь сохранились.
+- Учётная запись связана с автором: `Author.user` (`OneToOneField`,
+  `user.author`). При регистрации профиль автора создаётся автоматически,
+  авторов из исходных данных администратор привязывает к учётным записям
+  в админ-зоне (поле «Учётная запись» у автора).
+- Владелец нового исследования назначается на сервере в `form_valid()`
+  (`form.instance.author = request.user.author`), поля «Автор» в форме нет.
+- Доступ: `LoginRequiredMixin` / `login_required`; чужие исследования и файлы
+  исключены из `get_queryset()` → 404 (`Research.objects.editable_by(user)`).
+  Кнопки изменения в шаблонах скрываются фильтром `editable_by`, но проверка
+  выполняется именно в представлениях.
+- Группа «Модераторы исследований» создаётся миграцией
+  `users/0003_moderators_group` с правами `view/change_research`,
+  `view/change_researchfile` и собственным `researches.moderate_research`
+  (`Meta.permissions`). Модератор изменяет любые исследования, в навигации —
+  бейдж «Модератор» (контекстный процессор `users.context_processors`).
+- Почта: `EMAIL_BACKEND` filebased, письма сохраняются в `sent_emails/`
+  (в Git не хранится).
+
+Права из кода (`python manage.py shell`):
+
+```python
+from django.contrib.auth.models import Group, Permission
+from users.models import User
+user = User.objects.get(username="user_a")
+user.groups.add(Group.objects.get(name="Модераторы исследований"))
+perm = Permission.objects.get(codename="moderate_research")
+user.user_permissions.add(perm)        # индивидуальное разрешение
+User.objects.get(pk=user.pk).has_perm("researches.moderate_research")  # True
+user.user_permissions.remove(perm)
+```
 
 Все страницы, кроме смены статуса файла и страницы 404, реализованы
 классовыми представлениями (ПР13):
@@ -252,8 +299,10 @@ research_storage/
 ├── files/                  — файлы: модель, менеджер, формы загрузки, админка
 ├── authors/                — авторы
 ├── categories/             — категории
+├── users/                  — пользователи: модель, формы, вход/регистрация, профиль
 │
-├── templates/              — base.html, 404.html, include-шаблоны
+├── templates/              — base.html, 404.html, include-шаблоны,
+│                             registration/ — вход, регистрация, профиль, пароли
 ├── static/                 — css/style.css, js/main.js, img/logo.svg
 └── media/                  — загруженные файлы (создаётся автоматически)
 ```
@@ -296,7 +345,7 @@ research_storage/
 ## Тесты и проверка кода
 
 ```powershell
-pytest -v     # 67 тестов: консольная версия + Django (модели, страницы, формы, загрузка, админка, CBV)
+pytest -v     # 96 тестов: консольная версия + Django (модели, страницы, формы, загрузка, админка, CBV, пользователи и права)
 flake8        # проверка PEP 8 (замечаний быть не должно)
 python manage.py check
 ```
@@ -307,6 +356,7 @@ python manage.py check
 | `researches/tests.py` | slug, статистика файлов, поиск по-русски, 404, формы исследования |
 | `files/tests.py` | GeneratedField, статусы, менеджер, загрузка файлов, POST/CSRF |
 | `homepage/tests.py` | страницы админки, контекстный процессор |
+| `tests/test_users.py` | регистрация, вход/выход, профиль, смена и восстановление пароля, доступ к чужим объектам (404), владелец на сервере, группа и разрешения |
 | `tests/test_views_cbv.py` | классы представлений, пагинация с фильтрами, заголовки из `DataMixin`, `UpdateView` с instance |
 
 ---
@@ -328,6 +378,7 @@ python manage.py check
 | ПР10 | Админ-зона, расширенный ORM | Django Admin, статусы `TextChoices` с миграцией данных, менеджеры/QuerySet, `GeneratedField`, slug + `get_absolute_url()`, контекстный процессор, Debug Toolbar, pytest-django |
 | ПР11 | Формы | форма фильтрации, `ModelForm` исследования с проверками, загрузка файлов, смена статуса POST + CSRF, сообщения |
 | ПР13 | Классовые представления | `TemplateView`, `ListView`, `DetailView`, `CreateView`, `UpdateView`, пагинация с сохранением фильтров, `get_queryset()` / `get_context_data()` / `form_valid()`, примесь `DataMixin` |
+| ПР14 | Пользователи | `AbstractUser` + `AUTH_USER_MODEL`, связь с автором, `LoginView`/`LogoutView`, регистрация (`UserCreationForm`), профиль, смена и восстановление пароля, файловая почта, `LoginRequiredMixin`, ограничение `get_queryset()`, группа и собственное разрешение, контекстный процессор |
 
 ### ORM-выражения (ПР9–ПР10)
 
@@ -355,6 +406,8 @@ python manage.py check
 | Проблема | Решение |
 |---|---|
 | `py` / `python` не найден | установите Python 3.11+ с python.org, отметьте «Add to PATH» |
+| `InconsistentMigrationHistory ... users.0001_initial` на базе, созданной до ПР14 | один раз отметьте начальную миграцию пользователей применённой (таблица `auth_user` уже есть): `python manage.py shell -c "from django.db import connection; from django.utils import timezone; connection.cursor().execute('insert into django_migrations(app, name, applied) values (%s, %s, %s)', ['users', '0001_initial', timezone.now()])"`, затем `python manage.py migrate` |
+| Не приходит письмо восстановления пароля | письма не отправляются, а сохраняются файлами в `sent_emails/`; у учётной записи должен быть указан этот e-mail |
 | «выполнение сценариев отключено» при `activate` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` или `venv\Scripts\python.exe ...` |
 | `no such table: researches_research` | не выполнены `migrate` и `transfer_pr7_data` |
 | `Нет базы ...research.sqlite` | сначала `python -m db.import_json` |
@@ -364,7 +417,6 @@ python manage.py check
 
 ## План развития
 
-- регистрация и вход, права доступа (автор редактирует только свои исследования);
 - REST API;
 - предпросмотр файлов (PDF, изображения, первые строки CSV);
 - контейнеризация (Docker) и CI/CD.

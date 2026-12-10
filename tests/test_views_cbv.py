@@ -68,7 +68,7 @@ def test_page_out_of_range_is_404(client, many_researches):
         == 404
 
 
-def test_titles_from_mixin(client, research):
+def test_titles_from_mixin(owner_client, research):
     pages = {
         reverse("researches:list"): "Исследования",
         research.get_absolute_url(): research.title,
@@ -77,7 +77,7 @@ def test_titles_from_mixin(client, research):
             "Редактирование исследования",
     }
     for url, title in pages.items():
-        response = client.get(url)
+        response = owner_client.get(url)
         assert response.context["title"] == title
         assert f"<title>{title} – Хранилище исследований</title>" in \
             response.content.decode()
@@ -90,24 +90,25 @@ def test_titles_do_not_leak_between_views(client, research):
     assert "title" not in client.get("/").context
 
 
-def test_update_view_form_bound_to_object(client, research):
-    response = client.get(reverse("researches:update", args=[research.slug]))
+def test_update_view_form_bound_to_object(owner_client, research):
+    response = owner_client.get(
+        reverse("researches:update", args=[research.slug])
+    )
     form = response.context["form"]
     assert form.instance == research
     assert form.initial["title"] == research.title
     assert response.context["research"] == research
 
 
-def test_create_view_shows_success_message(client, category, author):
-    response = client.post(reverse("researches:create"), {
+def test_create_view_shows_success_message(owner_client, category):
+    response = owner_client.post(reverse("researches:create"), {
         "title": "Новый эксперимент",
         "category": category.pk,
-        "author": author.pk,
         "research_date": "2026-02-01",
     }, follow=True)
     assert "Исследование «Новый эксперимент» создано." in \
         response.content.decode()
 
 
-def test_upload_view_unknown_research_404(client, db):
-    assert client.get("/researches/net/upload/").status_code == 404
+def test_upload_view_unknown_research_404(owner_client):
+    assert owner_client.get("/researches/net/upload/").status_code == 404
