@@ -8,6 +8,8 @@ from .models import Category
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "description", "researches_total")
     search_fields = ("name",)
+    ordering = ("name",)
+    list_per_page = 20
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(

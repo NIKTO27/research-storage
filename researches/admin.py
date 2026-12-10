@@ -27,6 +27,8 @@ class ResearchAdmin(admin.ModelAdmin):
     )
     list_filter = ("category", "author", "research_date")
     search_fields = ("title", "description", "author__name")
+    ordering = ("-research_date", "title")  # сначала новые, затем по названию
+    list_per_page = 10  # записей на одной странице списка
     date_hierarchy = "research_date"
     autocomplete_fields = ("category", "author")
     list_select_related = ("category", "author")

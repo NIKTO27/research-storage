@@ -13,6 +13,8 @@ class ResearchFileAdmin(admin.ModelAdmin):
     list_editable = ("status",)
     list_filter = ("status", "extension", "is_large", "research__category")
     search_fields = ("name", "research__title")
+    ordering = ("-uploaded_at", "name")  # сначала новые, затем по имени
+    list_per_page = 10  # записей на одной странице списка
     date_hierarchy = "uploaded_at"
     autocomplete_fields = ("research",)
     list_select_related = ("research",)

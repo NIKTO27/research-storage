@@ -18,6 +18,8 @@ class AuthorAdmin(admin.ModelAdmin):
     list_display = ("name", "email", "organization", "researches_total")
     list_editable = ("organization",)
     search_fields = ("name", "email", "organization")
+    ordering = ("name",)
+    list_per_page = 20
     inlines = (AuthorResearchInline,)
 
     def get_queryset(self, request):
