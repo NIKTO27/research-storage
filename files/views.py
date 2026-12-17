@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
@@ -162,7 +163,14 @@ def file_change_status(request, file_id):
         messages.error(request, "Некорректный статус файла.")
     else:
         new_status = form.cleaned_data["status"]
-        if (
+        if new_status == file.status:
+            # Повторная «отмена» ничего не меняет (найдено тестами ПР15).
+            messages.info(
+                request,
+                f"Файл «{file.name}» уже имеет статус "
+                f"«{file.get_status_display()}».",
+            )
+        elif (
             new_status == ResearchFile.Status.ACTIVE
             and ResearchFile.objects.name_taken(
                 file.research, file.name, exclude_pk=file.pk
@@ -180,4 +188,20 @@ def file_change_status(request, file_id):
                 request,
                 f"Статус файла «{file.name}»: {file.get_status_display()}.",
             )
-    return redirect(request.POST.get("next") or file.get_absolute_url())
+    return redirect(safe_next_url(request) or file.get_absolute_url())
+
+
+def safe_next_url(request):
+    """Адрес из поля next, только если он ведёт на этот же сайт.
+
+    Без проверки POST с next=https://чужой-сайт перенаправлял пользователя
+    за пределы сервиса (открытый редирект, найдено тестами ПР15).
+    """
+    next_url = request.POST.get("next")
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return None
